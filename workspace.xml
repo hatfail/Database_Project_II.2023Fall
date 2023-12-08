@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3862833f-0989-4dd0-86f5-68a2c48219ad" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/codeStyles/Project.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/codeStyles/codeStyleConfig.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/gradle.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/libraries/gradle_wrapper.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/misc.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/uiDesigner.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/.idea/vcs.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/.github/ISSUE_TEMPLATE/bug-report.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/.github/ISSUE_TEMPLATE/documents.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/.github/ISSUE_TEMPLATE/question.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/.github/assets/idea-gradle.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/.gitignore" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/gradle.properties" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/gradle/libs.versions.toml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/gradlew" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/gradlew.bat" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/settings.gradle.kts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/build.gradle.kts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/AuthInfo.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/DanmuRecord.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/PostVideoReq.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/RegisterUserReq.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/UserInfoResp.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/UserRecord.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/dto/VideoRecord.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/DanmuService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/DatabaseService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/RecommenderService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/UserService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/VideoService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/impl/DanmuServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/impl/DatabaseServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/impl/RecommenderServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/impl/UserServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-api/src/main/java/io/sustc/service/impl/VideoServiceImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/build.gradle.kts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/compose.yml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/data/import/danmu.csv" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/data/import/users.csv" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/data/import/videos.csv" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/Application.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkConstants.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkRunner.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkService.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/benchmark/BenchmarkStep.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/command/DanmuCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/command/DatabaseCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/command/RecommenderCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/command/UserCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/java/io/sustc/command/VideoCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main/sustc-runner/src/main/resources/application.yml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ExternalProjectsData">
+    <projectState path="$PROJECT_DIR$/CS307 Project II 2023Fall">
+      <ProjectState />
+    </projectState>
+    <projectState path="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main">
+      <ProjectState />
+    </projectState>
+  </component>
+  <component name="ExternalProjectsManager">
+    <system id="GRADLE">
+      <state>
+        <task path="$PROJECT_DIR$/CS307 Project II 2023Fall/src/sustc-main">
+          <activation />
+        </task>
+        <projects_view>
+          <tree_state>
+            <expand>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="sustc" type="f1a62948:ProjectNode" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="sustc" type="f1a62948:ProjectNode" />
+                <item name="Tasks" type="e4a08cd1:TasksNode" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="sustc" type="f1a62948:ProjectNode" />
+                <item name="Tasks" type="e4a08cd1:TasksNode" />
+                <item name="application" type="c8890929:TasksNode$1" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="sustc" type="f1a62948:ProjectNode" />
+                <item name="sustc-api" type="2d1252cf:ModuleNode" />
+              </path>
+              <path>
+                <item name="" type="6a2764b6:ExternalProjectsStructure$RootNode" />
+                <item name="sustc" type="f1a62948:ProjectNode" />
+                <item name="sustc-runner" type="2d1252cf:ModuleNode" />
+              </path>
+            </expand>
+            <select />
+          </tree_state>
+        </projects_view>
+      </state>
+    </system>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/CS307 Project II 2023Fall" />
+  </component>
+  <component name="MarkdownSettingsMigration">
+    <option name="stateVersion" value="1" />
+  </component>
+  <component name="ProjectId" id="2Z71rNavO8UsywYpJGnDzQjRWsv" />
+  <component name="ProjectLevelVcsManager" settingsEditedManually="true" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;D:/Database Project I&quot;
+  }
+}</component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="3862833f-0989-4dd0-86f5-68a2c48219ad" name="Changes" comment="" />
+      <created>1701758501998</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1701758501998</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+</project>
