@@ -2,42 +2,50 @@ package JPA.service;
 
 import JPA.repository.DanmuRecordRepository;
 import io.sustc.dto.DanmuRecord;
+import javafx.util.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
+import java.sql.Timestamp;
 import java.util.List;
 
 @Service
 public abstract class DanmuRecordService {
-    public static DanmuRecordRepository DR;
+    private final DanmuRecordRepository DR;
     @Autowired
     public DanmuRecordService(DanmuRecordRepository DR) {
         this.DR = DR;
     }
-    public static DanmuRecord save(DanmuRecord dr) {
-        return DR.save(dr);
-    }
-    public static DanmuRecord findById(Long mid) {
-        return DR.findById(mid).orElse(null);
-    }
+
+    @Query("insert into danmu (bv, mid, time, post_time, content, id) values (?1,?2,?3,?4,?5,?6)")
+    public abstract void saves(String bv, Long mid, float time, Timestamp pt, String content, Long id);
+
     @Query("select * from danmu where bv = :bv order by time asc")
-    abstract List<DanmuRecord> findBybv(@Param("bv") String bv);
+    public abstract List<DanmuRecord> findBybv(@Param("bv") String bv);
+
+    @Query("select * from danmu where id = :id")
+    public abstract DanmuRecord findByid(@Param("id") Long id);
 
     @Query("select * from danmu where mid = :mid")
-    abstract DanmuRecord findBymid(@Param("mid") Long mid);
+    public abstract DanmuRecord findBymid(@Param("mid") Long mid);
 
     @Query("insert into like_danmu (mid, id) values(?,?)")
-    abstract void likedanmu(Long mid,Long id);
+    public abstract void likedanmu(Long mid,Long id);
 
+    @Query("delete from like_danmu where (mid = ?1) and (id = ?2)")
+    public abstract void dislikedanmu(Long mid, Long id);
+
+    @Query("select mid, id from like_danmu where (mid = ?1) and (id = ?2)")
+    public abstract Pair<Long, Long> checkifExistLike(Long mid, Long id);
     @Query("select distinct id from danmu where bv = ?1 time > ?2 and time < ?3 order by time asc")
-    abstract List<Long> displayDanmuFalse(String bv,float Timestart, float Timeend);
+    public abstract List<Long> displayDanmuFalse(String bv,float Timestart, float Timeend);
 
     @Query("select id from danmu where bv = ?1 time > ?2 and time < ?3 order by time asc")
-    abstract List<Long> displayDanmuTrue(float Timestart, float Timeend);
+    public abstract List<Long> displayDanmuTrue(String bv,float Timestart, float Timeend);
 
-    public static Long findAmount() {
+    public Long findAmount() {
         return DR.count();
     }
 }
