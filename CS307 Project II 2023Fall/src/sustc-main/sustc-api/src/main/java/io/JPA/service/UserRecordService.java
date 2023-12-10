@@ -22,9 +22,9 @@ public abstract class UserRecordService {
     }
 
     @Query("select * from users where qq = :qq")
-    abstract UserRecord findByqq(@Param("qq") String qq);
+    public abstract UserRecord findByqq(@Param("qq") String qq);
 
     @Query("select * from users where wechat = :wechat")
-    abstract UserRecord findBywechat(@Param("wechat") String wechat);
+    public abstract UserRecord findBywechat(@Param("wechat") String wechat);
 
 }
