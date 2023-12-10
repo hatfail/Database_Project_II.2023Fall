@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public abstract class DanmuRecordService {
@@ -23,13 +24,13 @@ public abstract class DanmuRecordService {
     public abstract void saves(String bv, Long mid, float time, Timestamp pt, String content, Long id);
 
     @Query("select * from danmu where bv = :bv order by time asc")
-    public abstract List<DanmuRecord> findBybv(@Param("bv") String bv);
+    public abstract Optional<List<DanmuRecord>> findBybv(@Param("bv") String bv);
 
     @Query("select * from danmu where id = :id")
-    public abstract DanmuRecord findByid(@Param("id") Long id);
+    public abstract Optional<DanmuRecord> findByid(@Param("id") Long id);
 
     @Query("select * from danmu where mid = :mid")
-    public abstract DanmuRecord findBymid(@Param("mid") Long mid);
+    public abstract Optional<DanmuRecord> findBymid(@Param("mid") Long mid);
 
     @Query("insert into like_danmu (mid, id) values(?,?)")
     public abstract void likedanmu(Long mid,Long id);
@@ -38,12 +39,12 @@ public abstract class DanmuRecordService {
     public abstract void dislikedanmu(Long mid, Long id);
 
     @Query("select mid, id from like_danmu where (mid = ?1) and (id = ?2)")
-    public abstract Pair<Long, Long> checkifExistLike(Long mid, Long id);
+    public abstract Optional<Pair<Long, Long>> checkifExistLike(Long mid, Long id);
     @Query("select distinct id from danmu where bv = ?1 time > ?2 and time < ?3 order by time asc")
-    public abstract List<Long> displayDanmuFalse(String bv,float Timestart, float Timeend);
+    public abstract Optional<List<Long>> displayDanmuFalse(String bv,float Timestart, float Timeend);
 
     @Query("select id from danmu where bv = ?1 time > ?2 and time < ?3 order by time asc")
-    public abstract List<Long> displayDanmuTrue(String bv,float Timestart, float Timeend);
+    public abstract Optional<List<Long>> displayDanmuTrue(String bv,float Timestart, float Timeend);
 
     public Long findAmount() {
         return DR.count();
