@@ -2,9 +2,14 @@ package io.sustc.dto;
 
 import lombok.Data;
 
+import javax.persistence.*;
+
+@Entity
+@Table(name = "users")
 @Data
 public class UserRecord {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
     /**
      * The user's ID
      */

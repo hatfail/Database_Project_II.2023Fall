@@ -1,7 +1,12 @@
 package io.sustc.dto;
 
 import lombok.Data;
+
+import javax.persistence.Entity;
+import javax.persistence.Table;
 import java.sql.Timestamp;
+@Entity
+@Table(name = "danmu")
 @Data
 public class DanmuRecord {
     /**

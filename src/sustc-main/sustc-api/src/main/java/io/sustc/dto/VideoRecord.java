@@ -1,11 +1,16 @@
 package io.sustc.dto;
 
 import lombok.Data;
+
+import javax.persistence.*;
 import java.sql.Timestamp;
 
+@Entity
+@Table(name = "videos")
 @Data
 public class VideoRecord {
-
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
     /**
      * The BV code of this video
      */
