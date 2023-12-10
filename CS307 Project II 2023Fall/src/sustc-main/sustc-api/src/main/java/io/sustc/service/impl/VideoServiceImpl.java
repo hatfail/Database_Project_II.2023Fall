@@ -1,17 +1,22 @@
 package io.sustc.service.impl;
 
+import JPA.service.VideoRecordService;
 import io.sustc.dto.AuthInfo;
 import io.sustc.dto.PostVideoReq;
 import io.sustc.dto.VideoRecord;
 import io.sustc.service.VideoService;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 public class VideoServiceImpl implements VideoService {
-    public static List<VideoRecord> VideoList = new ArrayList<>();
-    public static List<String> bvs = new ArrayList<>();
+    public static VideoRecordService VRS;
+    public static boolean checkVideoPublic(VideoRecord vr) {
+        Date date = new Date(String.valueOf(vr.getPublicTime()));
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        if (System.currentTimeMillis()<calendar.getTimeInMillis()) return false;
+        return true;
+    }
     @Override
     public String postVideo(AuthInfo auth, PostVideoReq req) {
         return null;
