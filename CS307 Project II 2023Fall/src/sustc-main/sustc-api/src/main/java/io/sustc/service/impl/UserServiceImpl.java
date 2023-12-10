@@ -1,16 +1,24 @@
 package io.sustc.service.impl;
 
+import JPA.service.UserRecordService;
 import io.sustc.dto.AuthInfo;
 import io.sustc.dto.RegisterUserReq;
 import io.sustc.dto.UserInfoResp;
+import io.sustc.dto.UserRecord;
 import io.sustc.service.UserService;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Optional;
 
 public class UserServiceImpl implements UserService {
-    public static List<String> view = new ArrayList<>();
-    public static boolean checkAuth() {
+    public static UserRecordService URS;
+    public static boolean checkAuth(AuthInfo auth) {
+        Optional<UserRecord> URm = URS.findById(auth.getMid());
+        Optional<UserRecord> URq = null;
+        if (auth.getQq() != null) URq = URS.findByqq(auth.getQq());
+        Optional<UserRecord> URw = null;
+        if (auth.getWechat() != null) URw = URS.findBywechat(auth.getWechat());
+        if ((!URq.isPresent()) && (!URq.isPresent()) && (URq.get().getMid() != URw.get().getMid())) return false;
+        if ((!URq.isPresent()) && (!URw.isPresent()) && (!URm.isPresent())) return false;
         return true;
     }
     @Override
