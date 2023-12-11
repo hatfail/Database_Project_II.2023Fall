@@ -8,7 +8,7 @@ create table if not exists users
     sign varchar (1000),
     identity varchar (10),
     password varchar (30),
-    coins int,
+    coins int default 0,
     qq varchar (12),
     wechat varchar (25)
 );
