@@ -8,23 +8,30 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public abstract class VideoRecordService {
     private final VideoRecordRepository VR;
+
     @Autowired
     public VideoRecordService(VideoRecordRepository VR) {
         this.VR = VR;
     }
 
+    public long VideoAmount() {
+        return VR.count();
+    }
     @Query("select * from videos where bv = :bv")
     public abstract Optional<VideoRecord> findBybv(@Param("bv") String bv);
 
-    public VideoRecord save(VideoRecord vr) {
-        return VR.save(vr);
-    }
+    @Query("delete from videos where (bv = ?1) and (owner_mid) = ?2")
+    public abstract void deleteVideo(String bv, long owner_mid);
+
+    @Query("insert into videos (bv, duration, owner_mid, description, public_time, title, commit_time, owner_name) values (?1,?2,?3,?4,?5,?6,?7,?8)")
+    public abstract void saveVR(String bv, float duration, long owner_mid, String description, Timestamp public_time, String title, Timestamp commit_time, String owner_name);
 
     @Query("select * from videos where (owner_name like '%:keyword%') or (description like '%:keyword%') or (title like '%:keyword%')")
     public abstract Optional<List<VideoRecord>> findBykeyword(@Param("keyword") String keyword);
@@ -55,4 +62,7 @@ public abstract class VideoRecordService {
 
     @Query("select * from favorite where (mid = ?1) and (bv = ?2")
     public abstract Optional<Pair<Long, String>> findLike(Long mid, String bv);
+
+    @Query("select * from videos where (owner_mid = ?1) and (title = ?2)")
+    public abstract Optional<VideoRecord> findRepeat(long owner_mid, String title);
 }
