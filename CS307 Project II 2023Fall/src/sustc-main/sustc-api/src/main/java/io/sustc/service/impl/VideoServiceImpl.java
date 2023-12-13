@@ -1,17 +1,14 @@
 package io.sustc.service.impl;
 
 import JPA.service.VideoRecordService;
-import io.sustc.dto.AuthInfo;
-import io.sustc.dto.PostVideoReq;
-import io.sustc.dto.UserRecord;
-import io.sustc.dto.VideoRecord;
+import io.sustc.dto.*;
 import io.sustc.service.VideoService;
+import javafx.util.Pair;
 
 import java.sql.Timestamp;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
+import static java.lang.Math.max;
 
 public class VideoServiceImpl implements VideoService {
     public static VideoRecordService VRS;
@@ -22,7 +19,14 @@ public class VideoServiceImpl implements VideoService {
         if (System.currentTimeMillis()<calendar.getTimeInMillis()) return false;
         return true;
     }
-    public static String MakeBV(long id) {
+    public boolean checkreq(AuthInfo auth,PostVideoReq req) {
+        if (!checkVideoPublic(req.getPublicTime())) return false;
+        if (req.getDuration()<10) return false;
+        if ((req.getTitle()==null)||(req.getTitle().length()==0)) return false;
+        if (VRS.findRepeat(auth.getMid(),req.getTitle()).isPresent()) return false;
+        return true;
+    }
+    public String MakeBV(long id) {
         final long xor = 177451812;
         final long add = 87283*100000+48608;
         String dict = new String("0123456789aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ");
@@ -40,10 +44,7 @@ public class VideoServiceImpl implements VideoService {
         String bv = new String();
         VideoRecord VR = new VideoRecord();
         if (!UserServiceImpl.checkAuth(auth)) return null;
-        if (!checkVideoPublic(req.getPublicTime())) return null;
-        if (req.getDuration()<10) return null;
-        if ((req.getTitle()==null)||(req.getTitle().length()==0)) return null;
-        if (VRS.findRepeat(auth.getMid(),req.getTitle()).isPresent()) return null;
+        if (!checkreq(auth,req)) return null;
         bv = MakeBV(VRS.VideoAmount());
         VR.setBv(bv);
         VR.setDuration(req.getDuration());
@@ -68,7 +69,15 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public boolean updateVideoInfo(AuthInfo auth, String bv, PostVideoReq req) {
-        return false;
+        if (!checkreq(auth,req)) return false;
+        if (!UserServiceImpl.checkAuth(auth)) return false;
+        if (!VRS.findBybv(bv).isPresent()) return false;
+        VideoRecord VR = VRS.findBybv(bv).get();
+        if (VR.getOwnerMid()!= auth.getMid()) return false;
+        if (VR.getDuration()!= req.getDuration()) return false;
+        if ((req.getTitle().equals(VR.getTitle()))&&(req.getDescription().equals(VR.getDescription()))&&(req.getPublicTime().equals(VR.getPublicTime()))) return false;
+        VRS.UpdateVideoInfo(req.getTitle(), req.getDescription(), req.getPublicTime(), bv);
+        return true;
     }
 
     @Override
@@ -78,21 +87,50 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public double getAverageViewRate(String bv) {
-        return 0;
+        if (!VRS.findBybv(bv).isPresent()) return -1;
+        if (VRS.GetTotalView(bv).get()==0) return -1;
+        return VRS.ReturnAvgViewTime(bv);
     }
 
     @Override
     public Set<Integer> getHotspot(String bv) {
-        return null;
+        Set<Integer> s = null;
+        List<DanmuRecord> LDR = new ArrayList<>();
+        long now = -1,tot = 0, ansd=0, anst=0;
+        List<Pair<Long,Long>> time = new ArrayList<>();
+        if (!VRS.findBybv(bv).isPresent()) return s;
+        if (!DanmuServiceImpl.DRS.findBybv(bv).isPresent())  return s;
+        LDR = DanmuServiceImpl.DRS.findBybv(bv).get();
+        int f = (int) Math.floor(VRS.findBybv(bv).get().getDuration() / 10);
+        long num[] = new long[f + 5];
+        for (DanmuRecord d : LDR) {
+            long t = (long) Math.floor(d.getTime());
+            num[(int) t/10]++;
+        }
+        for (int i=0;i<=f;i++) {
+            ansd=max(num[i],ansd);
+        }
+        for (int i=0;i<=f;i++) {
+            if (num[i]==ansd) s.add(i);
+        }
+        return s;
     }
 
     @Override
     public boolean reviewVideo(AuthInfo auth, String bv) {
-        return false;
+        if (!UserServiceImpl.checkAuth(auth)) return false;
+        if (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity()!= UserRecord.Identity.SUPERUSER) return false;
+        if (!VRS.findBybv(bv).isPresent()) return false;
+        VideoRecord vr = VRS.findBybv(bv).get();
+        if (auth.getMid()==vr.getOwnerMid()) return false;
+        if (vr.getCommitTime()!=null) return false;
+        VRS.ReviewVideo(new Timestamp(System.currentTimeMillis()),bv);
+        return true;
     }
 
     @Override
     public boolean coinVideo(AuthInfo auth, String bv) {
+
         return false;
     }
 
