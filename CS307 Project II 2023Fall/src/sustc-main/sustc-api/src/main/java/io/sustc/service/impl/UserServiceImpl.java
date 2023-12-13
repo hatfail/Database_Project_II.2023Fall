@@ -1,19 +1,20 @@
 package io.sustc.service.impl;
 
-import JPA.service.UserRecordService;
+import io.sustc.Recordservice.UserRecordService;
 import io.sustc.dto.AuthInfo;
 import io.sustc.dto.RegisterUserReq;
 import io.sustc.dto.UserInfoResp;
 import io.sustc.dto.UserRecord;
 import io.sustc.service.UserService;
 
+import java.sql.SQLException;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Optional;
 
 public class UserServiceImpl implements UserService {
     public static UserRecordService URS;
-    public static boolean checkAuth(AuthInfo auth) {
+    public static boolean checkAuth(AuthInfo auth) throws SQLException {
         Optional<UserRecord> URm = URS.findById(auth.getMid());
         Optional<UserRecord> URq = null;
         if (auth.getQq() != null) URq = URS.findByqq(auth.getQq());
@@ -24,7 +25,7 @@ public class UserServiceImpl implements UserService {
         return true;
     }
     @Override
-    public long register(RegisterUserReq req) {
+    public long register(RegisterUserReq req) throws SQLException {
         UserRecord UR = new UserRecord();
         String pattern = "MM月dd日";
         SimpleDateFormat SDF = new SimpleDateFormat(pattern);
@@ -52,7 +53,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean deleteAccount(AuthInfo auth, long mid) {
+    public boolean deleteAccount(AuthInfo auth, long mid) throws SQLException {
         if (!checkAuth(auth)) return false;
         Optional<UserRecord> opURm = URS.findById(mid);
         UserRecord URm = new UserRecord();
@@ -67,7 +68,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public boolean follow(AuthInfo auth, long followeeMid) {
+    public boolean follow(AuthInfo auth, long followeeMid) throws SQLException {
         if (!checkAuth(auth)) return false;
         if (!URS.findById(followeeMid).isPresent()) return false;
         if (URS.FindFollowing(auth.getMid(), followeeMid).isPresent()) URS.DisFollowing(auth.getMid(), followeeMid);
@@ -76,7 +77,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserInfoResp getUserInfo(long mid) {
+    public UserInfoResp getUserInfo(long mid) throws SQLException {
         Optional<UserRecord> UR = URS.findById(mid);
         if (UR.isPresent()) return null;
         else {
