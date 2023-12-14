@@ -4,7 +4,7 @@ create table if not exists users
     name varchar (32),
     sex varchar (8),
     birthday varchar (30),
-    level varchar (6),
+    level int default 0,
     sign varchar (1000),
     identity varchar (10),
     password varchar (30),
