@@ -2,7 +2,9 @@ package io.sustc.Recordservice;
 
 import io.sustc.dto.UserRecord;
 import javafx.util.Pair;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -14,8 +16,9 @@ import java.util.Optional;
 public abstract class UserRecordService {
     private Connection connection;
 
-    public UserRecordService(Connection connection) throws SQLException {
-        this.connection = connection;
+    @Autowired
+    public UserRecordService(DataSource dataSource) throws SQLException {
+        this.connection = dataSource.getConnection();
     }
 
     public void saveUR(long mid, String name, String sex, String bir, short level, String sign, long coin,
