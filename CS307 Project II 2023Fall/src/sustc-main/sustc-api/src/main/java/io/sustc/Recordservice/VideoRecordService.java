@@ -2,7 +2,9 @@ package io.sustc.Recordservice;
 
 import io.sustc.dto.VideoRecord;
 import javafx.util.Pair;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,8 +12,10 @@ import java.util.Optional;
 
 public abstract class VideoRecordService {
     private Connection connection;
-    public VideoRecordService(Connection connection) {
-        this.connection = connection;
+
+    @Autowired
+    public VideoRecordService(DataSource dataSource) throws SQLException {
+        this.connection = dataSource.getConnection();
     }
 
     public long VideoAmount() throws SQLException {
