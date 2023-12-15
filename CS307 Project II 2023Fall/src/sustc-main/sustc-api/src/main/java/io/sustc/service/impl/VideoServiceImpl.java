@@ -47,6 +47,15 @@ public class VideoServiceImpl implements VideoService {
         }
         return bv;
     }
+    public long getRelevance(String now,String key) {
+        String s = new String(now);
+        long tot=0;
+        while (s.indexOf(key)!=-1) {
+            tot++;
+            s = s.substring(s.indexOf(key)+key.length());
+        }
+        return tot;
+    }
     @Override
     public String postVideo(AuthInfo auth, PostVideoReq req) throws SQLException {
         String bv = new String();
@@ -94,12 +103,47 @@ public class VideoServiceImpl implements VideoService {
 
     @Override
     public List<String> searchVideo(AuthInfo auth, String keywords, int pageSize, int pageNum) throws SQLException {
+        Map<VideoRecord, Long> Videomap = new HashMap<>();
+        List<String> search = new ArrayList<>();
         if (!UserServiceImpl.checkAuth(auth)) return null;
         if ((keywords == null)||(keywords.length()==0)) return null;
         if ((pageNum<=0)||(pageSize<=0)) return null;
         String[] keys = keywords.split(" ");
-
-        return null;
+        for (String key : keys) {
+            long tot;
+            List<VideoRecord> video_contain_key;
+            Optional<List<VideoRecord>> fBK = VRS.findByKeyword(key);
+            if (fBK.isPresent()) {
+                video_contain_key = fBK.get();
+                for (VideoRecord vr : video_contain_key) {
+                    if (Videomap.containsKey(vr)) {
+                        tot = Videomap.get(vr);
+                    }
+                    else tot=0;
+                    tot+=getRelevance(vr.getBv(),key);
+                    tot+=getRelevance(vr.getTitle(),key);
+                    tot+=getRelevance(vr.getDescription(),key);
+                    if (Viewable(auth.getMid(), vr.getBv())) Videomap.put(vr,tot);
+                }
+            }
+        }
+        List<Map.Entry<VideoRecord, Long>> VideoList = new ArrayList<>(Videomap.entrySet());
+        Collections.sort(VideoList, new Comparator<Map.Entry<VideoRecord, Long>>() {
+            @Override
+            public int compare(Map.Entry<VideoRecord, Long> o1, Map.Entry<VideoRecord, Long> o2) {
+                if (o1.getValue()>o2.getValue()) return 1;
+                if (o1.getValue()<o2.getValue()) return -1;
+                if (o1.getKey().getViewerMids().length>o2.getKey().getViewerMids().length) return 1;
+                else return -1;
+            }
+        });
+        long len = VideoList.size();
+        if (len<(pageNum-1)*pageSize)
+            return search;
+        for (int i=(pageNum-1)*pageSize;i<len;i++) {
+            search.add(VideoList.get(i).getKey().getBv());
+        }
+        return search;
     }
 
     @Override
