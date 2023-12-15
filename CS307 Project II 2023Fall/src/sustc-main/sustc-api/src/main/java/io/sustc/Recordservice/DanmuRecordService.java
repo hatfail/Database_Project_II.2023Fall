@@ -2,19 +2,20 @@ package io.sustc.Recordservice;
 
 import io.sustc.dto.DanmuRecord;
 import javafx.util.Pair;
-import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.sql.DataSource;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@Service
 public abstract class DanmuRecordService {
     private Connection connection;
 
-    public DanmuRecordService(Connection connection) {
-        this.connection = connection;
+    @Autowired
+    public DanmuRecordService(DataSource dataSource) throws SQLException {
+        this.connection = dataSource.getConnection();
     }
 
     public void saves(String bv, long mid, float time, Timestamp pt, String content, long id) throws SQLException {
