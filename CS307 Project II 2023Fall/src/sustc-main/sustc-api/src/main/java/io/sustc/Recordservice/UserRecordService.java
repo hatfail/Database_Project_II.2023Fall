@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 public abstract class UserRecordService {
-    private Connection connection;
+    private final Connection connection;
 
     @Autowired
     public UserRecordService(DataSource dataSource) throws SQLException {
@@ -125,7 +125,6 @@ public abstract class UserRecordService {
     public void UserDelete(long mid) throws SQLException {
         PreparedStatement statement = connection.prepareStatement("delete from users where mid = ?");
         statement.setLong(1, mid);
-
         int rowsDeleted = 0;
         try {
             rowsDeleted = statement.executeUpdate();
@@ -187,7 +186,6 @@ public abstract class UserRecordService {
         ResultSet resultSet = null;
         try {
             resultSet = preparedStatement.executeQuery();
-
             if (resultSet.next()) {
                 UserRecord userRecord = new UserRecord();
                 userRecord.setMid(resultSet.getLong("mid"));
@@ -227,7 +225,6 @@ public abstract class UserRecordService {
         PreparedStatement preparedStatement = connection.prepareStatement("select * from users where wechat = ?");
         preparedStatement.setString(1, wechat);
         ResultSet resultSet = null;
-
         try {
             resultSet = preparedStatement.executeQuery();
             if (resultSet.next()) {
@@ -313,7 +310,6 @@ public abstract class UserRecordService {
                 f = resultSet.getLong("follower");
                 m = resultSet.getLong("mid");
                 Pair<Long, Long> pair = new Pair<>(f, m);
-
                 return Optional.of(pair);
             }
         } finally {
@@ -389,7 +385,6 @@ public abstract class UserRecordService {
                     resultSet.close();
                 } catch (SQLException ex) {
                     System.out.println(ex.getMessage());
-
                 }
             }
             if (preparedStatement != null) {
@@ -446,7 +441,6 @@ public abstract class UserRecordService {
             String[] collects = new String[collectList.size()];
             collects = collectList.toArray(collects);
             return Optional.of(collects);
-
         } finally {
             if (resultSet != null) {
                 try {
@@ -477,11 +471,8 @@ public abstract class UserRecordService {
             }
             String[] posts = new String[postList.size()];
             posts = postList.toArray(posts);
-
             return Optional.of(posts);
-
         } finally {
-
             if (resultSet != null) {
                 try {
                     resultSet.close();
@@ -489,7 +480,6 @@ public abstract class UserRecordService {
                     System.out.println(ex.getMessage());
                 }
             }
-
             if (prepareStatement != null) {
                 try {
                     prepareStatement.close();
@@ -528,6 +518,26 @@ public abstract class UserRecordService {
                     System.out.println(ex.getMessage());
                 }
             }
+        }
+    }
+
+    public Optional<List<Pair<Long, Long>>> GetFrineds(Long mid) throws SQLException {
+        String query = "SELECT * FROM followers WHERE mid = ? OR folloeer = ?";
+        PreparedStatement preparedStatement = connection.prepareStatement(query);
+        preparedStatement.setLong(1,mid);
+        preparedStatement.setLong(2,mid);
+        try (ResultSet resultSet = preparedStatement.executeQuery()) {
+            List<Pair<Long,Long>> friends = new ArrayList<>();
+            while (resultSet.next()) {
+                long midd,followers;
+                followers = resultSet.getLong(1);
+                midd = resultSet.getLong(2);
+                friends.add(new Pair<>(followers,midd));
+            }
+            return Optional.ofNullable(friends);
+        }
+        catch (SQLException e) {
+            return null;
         }
     }
 }
