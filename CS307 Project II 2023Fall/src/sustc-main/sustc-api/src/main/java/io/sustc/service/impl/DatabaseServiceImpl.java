@@ -45,7 +45,29 @@ public class DatabaseServiceImpl implements DatabaseService {
             List<UserRecord> userRecords,
             List<VideoRecord> videoRecords
     ) {
-        throw new UnsupportedOperationException("TODO: implement your import logic");
+        long i=1;
+        for (DanmuRecord DR : danmuRecords) {
+            try {
+                DanmuServiceImpl.DRS.saves(DR.getBv(),DR.getMid(),DR.getTime(),DR.getPostTime(),DR.getContent(),i);
+                i++;
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        for (UserRecord ur : userRecords) {
+            try {
+                UserServiceImpl.URS.saveUR(ur.getMid(),ur.getName(),ur.getSex(),ur.getBirthday(),ur.getLevel(),ur.getSign(),ur.getCoin(),ur.getIdentity(),ur.getPassword(),ur.getQq(),ur.getWechat());
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        for (VideoRecord vr : videoRecords) {
+            try {
+                VideoServiceImpl.VRS.saveVR(vr.getBv(),vr.getDuration(),vr.getOwnerMid(),vr.getDescription(),vr.getPublicTime(),vr.getTitle(),vr.getReviewTime(),vr.getOwnerName());
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
     }
 
     /*
