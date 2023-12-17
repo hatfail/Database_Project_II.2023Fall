@@ -1,28 +1,194 @@
 package io.sustc.service.impl;
 
+import io.sustc.Recordservice.VideoRecordService;
 import io.sustc.dto.AuthInfo;
+import io.sustc.dto.UserRecord;
+import io.sustc.dto.VideoRecord;
 import io.sustc.service.RecommenderService;
+import javafx.util.Pair;
 
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
+import static java.lang.Math.max;
+
 public class RecommenderServiceImpl implements RecommenderService {
+    public static VideoRecordService VRS;
+
     @Override
-    public List<String> recommendNextVideo(String bv) {
-        return null;
+    public List<String> recommendNextVideo(String bv) throws SQLException {
+        List<String> rec = new ArrayList<>();
+        List<String> bvs = new ArrayList<>();
+        List<Pair<String, Long>> Rec = new ArrayList<>();
+        if (!VRS.findBybv(bv).isPresent()) return null;
+        bvs = VRS.GetAllVideos();
+        for (String s : bvs) {
+            if (s.equals(bv)) continue;
+            long similar = VRS.findRecommend(bv, s).get();
+            Rec.add(new Pair<>(s, similar));
+        }
+        Collections.sort(Rec, new Comparator<Pair<String, Long>>() {
+            @Override
+            public int compare(Pair<String, Long> o1, Pair<String, Long> o2) {
+                return (int) (o1.getValue() - o2.getValue());
+            }
+        });
+        for (int i = 0; i < max(5, Rec.size()); i++) {
+            rec.add(Rec.get(i).getKey());
+        }
+        return rec;
     }
 
     @Override
-    public List<String> generalRecommendations(int pageSize, int pageNum) {
-        return null;
+    public List<String> generalRecommendations(int pageSize, int pageNum) throws SQLException {
+        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        List<String> bvs = VRS.GetAllVideos();
+        List<Pair<String, Double>> popularity = new ArrayList<>();
+        List<String> ret = new ArrayList<>();
+        for (String s : bvs) {
+            long view, like, coin, fav, danmu;
+            double viewtime, dur;
+            double pop, vrate, lrate, crate, frate, drate;
+            view = VRS.GetTotalView(s).get();
+            like = VRS.GetTotalLike(s).get();
+            coin = VRS.GetTotalCoin(s).get();
+            fav = VRS.GetTotalFavorite(s).get();
+            danmu = VRS.GetTotalDanmu(s).get();
+            viewtime = VRS.GetViewTime(s).get();
+            dur = VRS.findBybv(s).get().getDuration();
+            vrate = max(1.0 * viewtime / dur, 1.0);
+            lrate = max(1.0 * like / view, 1.0);
+            crate = max(1.0 * coin / view, 1.0);
+            frate = max(1.0 * fav / view, 1.0);
+            drate = max(1.0 * danmu / view, 1.0);
+            pop = vrate + lrate + crate + frate + drate;
+            popularity.add(new Pair<>(s, pop));
+        }
+        popularity.sort(new Comparator<Pair<String, Double>>() {
+            @Override
+            public int compare(Pair<String, Double> o1, Pair<String, Double> o2) {
+                return (int) (o1.getValue() - o2.getValue());
+            }
+        });
+        long len = popularity.size();
+        if (len < (pageNum - 1) * pageSize)
+            return ret;
+        for (int i = (pageNum - 1) * pageSize; i < Math.min(len, pageNum * pageSize); i++) {
+            ret.add(popularity.get(i).getKey());
+        }
+        return ret;
     }
 
     @Override
-    public List<String> recommendVideosForUser(AuthInfo auth, int pageSize, int pageNum) {
-        return null;
+    public List<String> recommendVideosForUser(AuthInfo auth, int pageSize, int pageNum) throws SQLException {
+        if (!UserServiceImpl.checkAuth(auth)) return null;
+        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        List<String> ret = new ArrayList<>();
+        List<Pair<String, Long>> RecommendList = new ArrayList<>();
+        List<String> videolist = new ArrayList<>();
+        List<Long> view = new ArrayList<>();
+        List<Pair<Long, Long>> friendsSQL = new ArrayList<>();
+        List<Long> friends = new ArrayList<>();
+        friendsSQL = UserServiceImpl.URS.GetFriends(auth.getMid()).get();
+        for (Pair<Long, Long> pll : friendsSQL) {
+            if (pll.getKey() == auth.getMid()) friends.add(pll.getValue());
+            else friends.add(pll.getKey());
+        }
+        videolist = VRS.GetAllVideos();
+        for (String video : videolist) {
+            if (!VRS.findView(video, auth.getMid())) {
+                long tot = 0;
+                for (long fr : friends) {
+                    if (VRS.findView(video, fr)) tot++;
+                }
+                RecommendList.add(new Pair<>(video, tot));
+            }
+        }
+        Collections.sort(RecommendList, new Comparator<Pair<String, Long>>() {
+            @Override
+            public int compare(Pair<String, Long> o1, Pair<String, Long> o2) {
+                if (o1.getValue() > o2.getValue()) return 1;
+                if (o1.getValue() < o2.getValue()) return -1;
+                VideoRecord vr1;
+                UserRecord ur1;
+                try {
+                    vr1 = VRS.findBybv(o1.getKey()).get();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                try {
+                    ur1 = UserServiceImpl.URS.findById(o1.getValue()).get();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                VideoRecord vr2;
+                UserRecord ur2;
+                try {
+                    vr2 = VRS.findBybv(o2.getKey()).get();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                try {
+                    ur2 = UserServiceImpl.URS.findById(o2.getValue()).get();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                if (ur1.getLevel() > ur2.getLevel()) return 1;
+                if (ur1.getLevel() < ur2.getLevel()) return -1;
+                if (vr1.getPublicTime().after(vr2.getPublicTime())) return 1;
+                return -1;
+            }
+        });
+        long len = RecommendList.size();
+        if (len < ((pageNum - 1) * pageSize)) return ret;
+        for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
+            ret.add(RecommendList.get(i).getKey());
+        }
+        return ret;
     }
 
     @Override
-    public List<Long> recommendFriends(AuthInfo auth, int pageSize, int pageNum) {
-        return null;
+    public List<Long> recommendFriends(AuthInfo auth, int pageSize, int pageNum) throws SQLException {
+        if (!UserServiceImpl.checkAuth(auth)) return null;
+        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        List<Long> ret = new ArrayList<>();
+        List<Long> Users = UserServiceImpl.URS.GetallUsers().get();
+        List<Long> Friendpotential = new ArrayList<>();
+        List<Long> Following = new ArrayList<>();
+        List<Pair<Long, Long>> CheckFriends = new ArrayList<>();
+        if (UserServiceImpl.URS.Getfollower(auth.getMid()).isPresent())
+            Following = UserServiceImpl.URS.GetfollowerList(auth.getMid()).get();
+        for (long user : Users) {
+            if ((UserServiceImpl.URS.FindFollowing(user, auth.getMid()).isPresent()) || (UserServiceImpl.URS.FindFollowing(auth.getMid(), user).isPresent()))
+                continue;
+            long tot = 0;
+            for (long foll : Following) {
+                if (UserServiceImpl.URS.FindFollowing(foll, user).isPresent()) tot++;
+            }
+            CheckFriends.add(new Pair<>(user, tot));
+        }
+        Collections.sort(CheckFriends, new Comparator<Pair<Long, Long>>() {
+            @Override
+            public int compare(Pair<Long, Long> o1, Pair<Long, Long> o2) {
+                if (o1.getValue() > o2.getValue()) return 1;
+                if (o1.getValue() < o2.getValue()) return -1;
+                try {
+                    if (UserServiceImpl.URS.findById(o1.getKey()).get().getLevel() > UserServiceImpl.URS.findById(o2.getKey()).get().getLevel())
+                        return 1;
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                return -1;
+            }
+        });
+        long len = CheckFriends.size();
+        if (len < ((pageNum - 1) * pageSize)) return ret;
+        for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
+            ret.add(CheckFriends.get(i).getKey());
+        }
+        return ret;
     }
 }
