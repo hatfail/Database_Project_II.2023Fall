@@ -53,7 +53,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<UserRecord> findById(Long mid) throws SQLException {
+    public Optional<UserRecord> findById(long mid) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select * from users where mid=?");
         preparedStatement.setLong(1, mid);
         ResultSet resultSet = null;
@@ -331,7 +331,7 @@ public abstract class UserRecordService {
         return Optional.empty();
     }
 
-    public Optional<long[]> Getfollowee(Long follower) throws SQLException {
+    public Optional<long[]> Getfollowee(long follower) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select follower from followers where mid=?");
         preparedStatement.setLong(1, follower);
         ResultSet resultSet = null;
@@ -364,7 +364,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<long[]> Getfollower(Long follower) throws SQLException {
+    public Optional<long[]> Getfollower(long follower) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select mid from followers where follower=?");
         preparedStatement.setLong(1, follower);
         ResultSet resultSet = null;
@@ -397,7 +397,36 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<String[]> GetLike(Long mid) throws SQLException {
+    public Optional<List<Long>> GetfollowerList(long follower) throws SQLException {
+        PreparedStatement preparedStatement = connection.prepareStatement("select mid from followers where follower=?");
+        preparedStatement.setLong(1, follower);
+        ResultSet resultSet = null;
+        try {
+            resultSet = preparedStatement.executeQuery();
+            List<Long> followerList = new ArrayList<>();
+            while (resultSet.next()) {
+                followerList.add(resultSet.getLong("mid"));
+            }
+            return Optional.of(followerList);
+        } finally {
+            if (resultSet != null) {
+                try {
+                    resultSet.close();
+                } catch (SQLException ex) {
+                    System.out.println(ex.getMessage());
+                }
+            }
+            if (preparedStatement != null) {
+                try {
+                    preparedStatement.close();
+                } catch (SQLException ex) {
+                    System.out.println(ex.getMessage());
+                }
+            }
+        }
+    }
+
+    public Optional<String[]> GetLike(long mid) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select bv from like_ where mid = ?");
         preparedStatement.setLong(1, mid);
         ResultSet resultSet = null;
@@ -428,7 +457,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<String[]> GetCollect(Long mid) throws SQLException {
+    public Optional<String[]> GetCollect(long mid) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select bv from favorite where mid=?");
         preparedStatement.setLong(1, mid);
         ResultSet resultSet = null;
@@ -459,7 +488,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<String[]> GetPost(Long mid) throws SQLException {
+    public Optional<String[]> GetPost(long mid) throws SQLException {
         PreparedStatement prepareStatement = connection.prepareStatement("select bv from videos where owner_mid=?");
         prepareStatement.setLong(1, mid);
         ResultSet resultSet = null;
@@ -490,7 +519,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<String[]> GetWatch(Long mid) throws SQLException {
+    public Optional<String[]> GetWatch(long mid) throws SQLException {
         PreparedStatement prepareStatement = connection.prepareStatement("select bv from view where mid=?");
         prepareStatement.setLong(1, mid);
         ResultSet resultSet = null;
@@ -521,23 +550,35 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<List<Pair<Long, Long>>> GetFrineds(Long mid) throws SQLException {
+    public Optional<List<Pair<Long, Long>>> GetFriends(long mid) throws SQLException {
         String query = "SELECT * FROM followers WHERE mid = ? OR folloeer = ?";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
-        preparedStatement.setLong(1,mid);
-        preparedStatement.setLong(2,mid);
+        preparedStatement.setLong(1, mid);
+        preparedStatement.setLong(2, mid);
         try (ResultSet resultSet = preparedStatement.executeQuery()) {
-            List<Pair<Long,Long>> friends = new ArrayList<>();
+            List<Pair<Long, Long>> friends = new ArrayList<>();
             while (resultSet.next()) {
-                long midd,followers;
+                long midd, followers;
                 followers = resultSet.getLong(1);
                 midd = resultSet.getLong(2);
-                friends.add(new Pair<>(followers,midd));
+                friends.add(new Pair<>(followers, midd));
             }
             return Optional.ofNullable(friends);
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             return null;
+        }
+    }
+
+    public Optional<List<Long>> GetallUsers() throws SQLException {
+        String query = "SELECT mid FROM users";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                List<Long> ret = new ArrayList<>();
+                while (resultSet.next()) {
+                    ret.add(resultSet.getLong(1));
+                }
+                return Optional.ofNullable(ret);
+            }
         }
     }
 }
