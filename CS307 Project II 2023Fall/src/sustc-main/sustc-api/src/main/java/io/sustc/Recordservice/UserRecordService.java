@@ -53,45 +53,59 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<UserRecord> findById(long mid) throws SQLException {
-        PreparedStatement preparedStatement = connection.prepareStatement("select * from users where mid=?");
-        preparedStatement.setLong(1, mid);
-        ResultSet resultSet = null;
-        try {
-            resultSet = preparedStatement.executeQuery();
-            if (resultSet.next()) {
-                UserRecord userRecord = new UserRecord();
-                userRecord.setMid(resultSet.getLong("mid"));
-                userRecord.setName(resultSet.getString("name"));
-                userRecord.setSex(resultSet.getString("sex"));
-                userRecord.setBirthday(resultSet.getString("birthday"));
-                userRecord.setLevel(resultSet.getByte("level"));
-                userRecord.setSign(resultSet.getString("sign"));
-                userRecord.setPassword(resultSet.getString("password"));
-                userRecord.setQq(resultSet.getString("qq"));
-                userRecord.setWechat(resultSet.getString("wechat"));
-                if (userRecord.getIdentity().equals("USER")) userRecord.setIdentity(UserRecord.Identity.USER);
-                else userRecord.setIdentity(UserRecord.Identity.SUPERUSER);
-                userRecord.setCoin(resultSet.getInt("coin"));
-                return Optional.of(userRecord);
-            }
-        } finally {
-            if (resultSet != null) {
-                try {
-                    resultSet.close();
-                } catch (SQLException ex) {
-                    System.out.println(ex.getMessage());
-                }
-            }
-            if (preparedStatement != null) {
-                try {
-                    preparedStatement.close();
-                } catch (SQLException ex) {
-                    System.out.println(ex.getMessage());
-                }
+    public void saveFollower(long mid, long followee) throws SQLException {
+        String query = "INSERT INTO followers (mid,follower) VALUES (?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setLong(1,mid);
+            preparedStatement.setLong(2,followee);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save Follower.");
             }
         }
-        return Optional.empty();
+
+    }
+
+    public Optional<UserRecord> findById(long mid) throws SQLException {
+        try (PreparedStatement preparedStatement = connection.prepareStatement("select * from users where mid=?")) {
+            preparedStatement.setLong(1, mid);
+            ResultSet resultSet = null;
+            try {
+                resultSet = preparedStatement.executeQuery();
+                if (resultSet.next()) {
+                    UserRecord userRecord = new UserRecord();
+                    userRecord.setMid(resultSet.getLong("mid"));
+                    userRecord.setName(resultSet.getString("name"));
+                    userRecord.setSex(resultSet.getString("sex"));
+                    userRecord.setBirthday(resultSet.getString("birthday"));
+                    userRecord.setLevel(resultSet.getByte("level"));
+                    userRecord.setSign(resultSet.getString("sign"));
+                    userRecord.setPassword(resultSet.getString("password"));
+                    userRecord.setQq(resultSet.getString("qq"));
+                    userRecord.setWechat(resultSet.getString("wechat"));
+                    if (userRecord.getIdentity().equals("USER")) userRecord.setIdentity(UserRecord.Identity.USER);
+                    else userRecord.setIdentity(UserRecord.Identity.SUPERUSER);
+                    userRecord.setCoin(resultSet.getInt("coin"));
+                    return Optional.of(userRecord);
+                }
+            } finally {
+                if (resultSet != null) {
+                    try {
+                        resultSet.close();
+                    } catch (SQLException ex) {
+                        System.out.println(ex.getMessage());
+                    }
+                }
+                if (preparedStatement != null) {
+                    try {
+                        preparedStatement.close();
+                    } catch (SQLException ex) {
+                        System.out.println(ex.getMessage());
+                    }
+                }
+            }
+            return Optional.empty();
+        }
     }
 
     public long GetTotalUsers() throws SQLException {
