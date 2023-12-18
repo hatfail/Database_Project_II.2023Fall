@@ -1,15 +1,17 @@
 package io.sustc.Recordservice;
 
 import io.sustc.dto.DanmuRecord;
-import javafx.util.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.sql.*;
+import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+@Component
 public abstract class DanmuRecordService {
     private final Connection connection;
 
@@ -130,15 +132,15 @@ public abstract class DanmuRecordService {
         statement.close();
     }
 
-    public Optional<Pair<Long, Long>> checkifExistLike(Long mid, Long id) throws SQLException {
+    public Optional<SimpleEntry<Long, Long>> checkifExistLike(Long mid, Long id) throws SQLException {
         String query = "SELECT mid, id FROM like_danmu WHERE (mid = ?) AND (id = ?)";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
         preparedStatement.setLong(1, mid);
         preparedStatement.setLong(2, id);
         ResultSet resultSet = preparedStatement.executeQuery();
-        Pair<Long, Long> pair = null;
+        SimpleEntry<Long, Long> pair = null;
         if (resultSet.next()) {
-            pair = new Pair<>(resultSet.getLong("mid"), resultSet.getLong("id"));
+            pair = new SimpleEntry<>(resultSet.getLong("mid"), resultSet.getLong("id"));
         }
         resultSet.close();
         preparedStatement.close();
