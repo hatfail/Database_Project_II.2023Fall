@@ -1,11 +1,11 @@
 package io.sustc.Recordservice;
 
 import io.sustc.dto.VideoRecord;
-import javafx.util.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.sql.DataSource;
 import java.sql.*;
+import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -244,7 +244,7 @@ public abstract class VideoRecordService {
         }
     }
 
-    public Optional<Pair<Long, String>> findFavorite(Long mid, String bv) throws SQLException {
+    public Optional<SimpleEntry<Long, String>> findFavorite(Long mid, String bv) throws SQLException {
         String query = "SELECT * FROM favorite WHERE mid=? AND bv=?";
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setLong(1, mid);
@@ -252,7 +252,7 @@ public abstract class VideoRecordService {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    Pair<Long, String> pair = new Pair<>(resultSet.getLong("mid"), resultSet.getString("bv"));
+                    SimpleEntry<Long, String> pair = new SimpleEntry<>(resultSet.getLong("mid"), resultSet.getString("bv"));
                     return Optional.of(pair);
                 } else {
                     return Optional.empty();
@@ -261,7 +261,7 @@ public abstract class VideoRecordService {
         }
     }
 
-    public Optional<Pair<Long, String>> findCoin(Long mid, String bv) throws SQLException {
+    public Optional<SimpleEntry<Long, String>> findCoin(Long mid, String bv) throws SQLException {
         String query = "SELECT * FROM coin WHERE mid=? AND bv=?";
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setLong(1, mid);
@@ -269,7 +269,7 @@ public abstract class VideoRecordService {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    Pair<Long, String> pair = new Pair<>(resultSet.getLong("mid"), resultSet.getString("bv"));
+                    SimpleEntry<Long, String> pair = new SimpleEntry<>(resultSet.getLong("mid"), resultSet.getString("bv"));
                     return Optional.of(pair);
                 } else {
                     return Optional.empty();
@@ -278,7 +278,7 @@ public abstract class VideoRecordService {
         }
     }
 
-    public Optional<Pair<Long, String>> findLike(Long mid, String bv) throws SQLException {
+    public Optional<SimpleEntry<Long, String>> findLike(Long mid, String bv) throws SQLException {
         String query = "SELECT * FROM like_ WHERE mid=? AND bv=?";
         try (PreparedStatement preparedStatment = connection.prepareStatement(query)) {
             preparedStatment.setLong(1, mid);
@@ -286,7 +286,7 @@ public abstract class VideoRecordService {
 
             try (ResultSet resultSet = preparedStatment.executeQuery()) {
                 if (resultSet.next()) {
-                    Pair<Long, String> pair = new Pair<>(resultSet.getLong("mid"), resultSet.getString("bv"));
+                    SimpleEntry<Long, String> pair = new SimpleEntry<>(resultSet.getLong("mid"), resultSet.getString("bv"));
                     return Optional.of(pair);
                 } else {
                     return Optional.empty();
