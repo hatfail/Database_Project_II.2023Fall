@@ -5,7 +5,7 @@ import io.sustc.dto.AuthInfo;
 import io.sustc.dto.UserRecord;
 import io.sustc.dto.VideoRecord;
 import io.sustc.service.RecommenderService;
-import javafx.util.Pair;
+import java.util.AbstractMap.SimpleEntry;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -22,17 +22,17 @@ public class RecommenderServiceImpl implements RecommenderService {
     public List<String> recommendNextVideo(String bv) throws SQLException {
         List<String> rec = new ArrayList<>();
         List<String> bvs = new ArrayList<>();
-        List<Pair<String, Long>> Rec = new ArrayList<>();
+        List<SimpleEntry<String, Long>> Rec = new ArrayList<>();
         if (!VRS.findBybv(bv).isPresent()) return null;
         bvs = VRS.GetAllVideos();
         for (String s : bvs) {
             if (s.equals(bv)) continue;
             long similar = VRS.findRecommend(bv, s).get();
-            Rec.add(new Pair<>(s, similar));
+            Rec.add(new SimpleEntry<>(s, similar));
         }
-        Collections.sort(Rec, new Comparator<Pair<String, Long>>() {
+        Collections.sort(Rec, new Comparator<SimpleEntry<String, Long>>() {
             @Override
-            public int compare(Pair<String, Long> o1, Pair<String, Long> o2) {
+            public int compare(SimpleEntry<String, Long> o1, SimpleEntry<String, Long> o2) {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
@@ -46,7 +46,7 @@ public class RecommenderServiceImpl implements RecommenderService {
     public List<String> generalRecommendations(int pageSize, int pageNum) throws SQLException {
         if ((pageNum <= 0) || (pageSize <= 0)) return null;
         List<String> bvs = VRS.GetAllVideos();
-        List<Pair<String, Double>> popularity = new ArrayList<>();
+        List<SimpleEntry<String, Double>> popularity = new ArrayList<>();
         List<String> ret = new ArrayList<>();
         for (String s : bvs) {
             long view, like, coin, fav, danmu;
@@ -65,11 +65,11 @@ public class RecommenderServiceImpl implements RecommenderService {
             frate = max(1.0 * fav / view, 1.0);
             drate = max(1.0 * danmu / view, 1.0);
             pop = vrate + lrate + crate + frate + drate;
-            popularity.add(new Pair<>(s, pop));
+            popularity.add(new SimpleEntry<>(s, pop));
         }
-        popularity.sort(new Comparator<Pair<String, Double>>() {
+        popularity.sort(new Comparator<SimpleEntry<String, Double>>() {
             @Override
-            public int compare(Pair<String, Double> o1, Pair<String, Double> o2) {
+            public int compare(SimpleEntry<String, Double> o1, SimpleEntry<String, Double> o2) {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
@@ -87,13 +87,13 @@ public class RecommenderServiceImpl implements RecommenderService {
         if (!UserServiceImpl.checkAuth(auth)) return null;
         if ((pageNum <= 0) || (pageSize <= 0)) return null;
         List<String> ret = new ArrayList<>();
-        List<Pair<String, Long>> RecommendList = new ArrayList<>();
+        List<SimpleEntry<String, Long>> RecommendList = new ArrayList<>();
         List<String> videolist = new ArrayList<>();
         List<Long> view = new ArrayList<>();
-        List<Pair<Long, Long>> friendsSQL = new ArrayList<>();
+        List<SimpleEntry<Long, Long>> friendsSQL = new ArrayList<>();
         List<Long> friends = new ArrayList<>();
         friendsSQL = UserServiceImpl.URS.GetFriends(auth.getMid()).get();
-        for (Pair<Long, Long> pll : friendsSQL) {
+        for (SimpleEntry<Long, Long> pll : friendsSQL) {
             if (pll.getKey() == auth.getMid()) friends.add(pll.getValue());
             else friends.add(pll.getKey());
         }
@@ -104,12 +104,12 @@ public class RecommenderServiceImpl implements RecommenderService {
                 for (long fr : friends) {
                     if (VRS.findView(video, fr)) tot++;
                 }
-                RecommendList.add(new Pair<>(video, tot));
+                RecommendList.add(new SimpleEntry<>(video, tot));
             }
         }
-        Collections.sort(RecommendList, new Comparator<Pair<String, Long>>() {
+        Collections.sort(RecommendList, new Comparator<SimpleEntry<String, Long>>() {
             @Override
-            public int compare(Pair<String, Long> o1, Pair<String, Long> o2) {
+            public int compare(SimpleEntry<String, Long> o1, SimpleEntry<String, Long> o2) {
                 if (o1.getValue() > o2.getValue()) return 1;
                 if (o1.getValue() < o2.getValue()) return -1;
                 VideoRecord vr1;
@@ -158,7 +158,7 @@ public class RecommenderServiceImpl implements RecommenderService {
         List<Long> Users = UserServiceImpl.URS.GetallUsers().get();
         List<Long> Friendpotential = new ArrayList<>();
         List<Long> Following = new ArrayList<>();
-        List<Pair<Long, Long>> CheckFriends = new ArrayList<>();
+        List<SimpleEntry<Long, Long>> CheckFriends = new ArrayList<>();
         if (UserServiceImpl.URS.Getfollower(auth.getMid()).isPresent())
             Following = UserServiceImpl.URS.GetfollowerList(auth.getMid()).get();
         for (long user : Users) {
@@ -168,11 +168,11 @@ public class RecommenderServiceImpl implements RecommenderService {
             for (long foll : Following) {
                 if (UserServiceImpl.URS.FindFollowing(foll, user).isPresent()) tot++;
             }
-            CheckFriends.add(new Pair<>(user, tot));
+            CheckFriends.add(new SimpleEntry<>(user, tot));
         }
-        Collections.sort(CheckFriends, new Comparator<Pair<Long, Long>>() {
+        Collections.sort(CheckFriends, new Comparator<SimpleEntry<Long, Long>>() {
             @Override
-            public int compare(Pair<Long, Long> o1, Pair<Long, Long> o2) {
+            public int compare(SimpleEntry<Long, Long> o1, SimpleEntry<Long, Long> o2) {
                 if (o1.getValue() > o2.getValue()) return 1;
                 if (o1.getValue() < o2.getValue()) return -1;
                 try {
