@@ -13,7 +13,7 @@ create table if not exists users
     wechat varchar (25)
 );
 create table if not exists followers(
-    follower varchar (32),
+    follower bigint,
     mid bigint,
     primary key (follower,mid)
 );
@@ -47,11 +47,11 @@ create table if not exists favorite(
 create table if not exists view_(
     mid bigint not null ,
     BV varchar (32) not null,
-    time int,
+    time numeric(9,3),
     primary key (mid,BV)
 );
 create table if not exists danmu(
-    id int primary key ,
+    id bigint primary key ,
     BV varchar (32) not null,
     mid bigint not null ,
     time numeric (9,3),
@@ -59,8 +59,9 @@ create table if not exists danmu(
     content varchar(1000)
 );
 create table if not exists like_danmu(
-    id int primary key ,
-    mid bigint not null
+    id bigint,
+    mid bigint not null,
+    primary key (id,mid)
 );
 
 alter table  followers add constraint f_ukey2 foreign key (mid) references users(mid);
