@@ -3,7 +3,7 @@ package io.sustc.service.impl;
 import io.sustc.Recordservice.VideoRecordService;
 import io.sustc.dto.*;
 import io.sustc.service.VideoService;
-import javafx.util.Pair;
+import java.util.AbstractMap.SimpleEntry;
 
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -166,7 +166,7 @@ public class VideoServiceImpl implements VideoService {
         Set<Integer> s = null;
         List<DanmuRecord> LDR = new ArrayList<>();
         long now = -1, tot = 0, ansd = 0, anst = 0;
-        List<Pair<Long, Long>> time = new ArrayList<>();
+        List<SimpleEntry<Long, Long>> time = new ArrayList<>();
         if (!VRS.findBybv(bv).isPresent()) return s;
         if (!DanmuServiceImpl.DRS.findBybv(bv).isPresent()) return s;
         LDR = DanmuServiceImpl.DRS.findBybv(bv).get();
