@@ -30,6 +30,55 @@ public abstract class VideoRecordService {
         }
     }
 
+    public void saveLike(String bv,long mid) throws SQLException {
+        String query = "INSERT INTO like_ (mid,bv) VALUES (?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(2,bv);
+            preparedStatement.setLong(1,mid);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save Like.");
+            }
+        }
+    }
+
+    public void saveFavorite(String bv,long mid) throws SQLException {
+        String query = "INSERT INTO favorite (mid,bv) VALUES (?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(2,bv);
+            preparedStatement.setLong(1,mid);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save Favorite.");
+            }
+        }
+    }
+
+    public void saveCoin(String bv,long mid) throws SQLException {
+        String query = "INSERT INTO coin (mid,bv) VALUES (?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(2,bv);
+            preparedStatement.setLong(1,mid);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save Coin.");
+            }
+        }
+    }
+
+    public void saveView(String bv,long mid, float time) throws SQLException {
+        String query = "INSERT INTO view_ (mid,bv,time) VALUES (?,?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            preparedStatement.setString(2,bv);
+            preparedStatement.setLong(1,mid);
+            preparedStatement.setFloat(3,time);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save View.");
+            }
+        }
+    }
+
     public Optional<VideoRecord> findBybv(String bv) throws SQLException {
         String query = "SELECT * FROM videos WHERE bv=?";
         try (PreparedStatement statement = connection.prepareStatement(query)) {
