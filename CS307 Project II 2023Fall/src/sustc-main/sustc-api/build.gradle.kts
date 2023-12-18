@@ -14,7 +14,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     compileOnly("com.opencsv:opencsv:5.8")
     implementation("org.postgresql:postgresql:42.5.4")
-    implementation("jakarta.persistence:jakarta.persistence-api:2.2.3")
+    implementation("com.google.guava:guava:30.1-jre");
     implementation("org.springframework.boot:spring-boot-starter-data-jpa:2.5.3")
     // You may add any utility library you want to use, such as guava.
     // ORM libraries are prohibited in this project.
