@@ -1,7 +1,6 @@
 package io.sustc.Recordservice;
 
 import io.sustc.dto.UserRecord;
-import javafx.util.Pair;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.sql.DataSource;
@@ -9,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -110,7 +110,7 @@ public abstract class UserRecordService {
 
     public long GetTotalUsers() throws SQLException {
         long totalUsers = 0;
-        PreparedStatement preparedStatement = connection.prepareStatement("select count(*) as total_users from users");
+        PreparedStatement preparedStatement = connection.prepareStatement("SELECT count(*) AS total_users FROM users");
         ResultSet resultSet = null;
         try {
             resultSet = preparedStatement.executeQuery();
@@ -137,7 +137,7 @@ public abstract class UserRecordService {
     }
 
     public void UserDelete(long mid) throws SQLException {
-        PreparedStatement statement = connection.prepareStatement("delete from users where mid = ?");
+        PreparedStatement statement = connection.prepareStatement("DELETE FROM users WHERE mid = ?");
         statement.setLong(1, mid);
         int rowsDeleted = 0;
         try {
@@ -312,7 +312,7 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<Pair<Long, Long>> FindFollowing(long mid, long followee) throws SQLException {
+    public Optional<SimpleEntry<Long, Long>> FindFollowing(long mid, long followee) throws SQLException {
         PreparedStatement preparedStatement = connection.prepareStatement("select follower,mid from followers where follower=? and mid=?");
         preparedStatement.setLong(1, mid);
         preparedStatement.setLong(2, followee);
@@ -323,7 +323,7 @@ public abstract class UserRecordService {
                 long f, m;
                 f = resultSet.getLong("follower");
                 m = resultSet.getLong("mid");
-                Pair<Long, Long> pair = new Pair<>(f, m);
+                SimpleEntry<Long, Long> pair = new SimpleEntry<>(f, m);
                 return Optional.of(pair);
             }
         } finally {
@@ -564,18 +564,18 @@ public abstract class UserRecordService {
         }
     }
 
-    public Optional<List<Pair<Long, Long>>> GetFriends(long mid) throws SQLException {
+    public Optional<List<SimpleEntry<Long, Long>>> GetFriends(long mid) throws SQLException {
         String query = "SELECT * FROM followers WHERE mid = ? OR folloeer = ?";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
         preparedStatement.setLong(1, mid);
         preparedStatement.setLong(2, mid);
         try (ResultSet resultSet = preparedStatement.executeQuery()) {
-            List<Pair<Long, Long>> friends = new ArrayList<>();
+            List<SimpleEntry<Long, Long>> friends = new ArrayList<>();
             while (resultSet.next()) {
                 long midd, followers;
                 followers = resultSet.getLong(1);
                 midd = resultSet.getLong(2);
-                friends.add(new Pair<>(followers, midd));
+                friends.add(new SimpleEntry<>(followers, midd));
             }
             return Optional.ofNullable(friends);
         } catch (SQLException e) {
