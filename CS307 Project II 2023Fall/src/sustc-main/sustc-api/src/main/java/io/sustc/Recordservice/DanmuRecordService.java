@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 public abstract class DanmuRecordService {
-    private Connection connection;
+    private final Connection connection;
 
     @Autowired
     public DanmuRecordService(DataSource dataSource) throws SQLException {
@@ -33,6 +33,19 @@ public abstract class DanmuRecordService {
         }
         statement.close();
     }
+
+    public void saveLike(long mid,long id) throws SQLException {
+        String query = "INSERT INTO like_danmu (mid,id) VALUES (?,?)";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query)){
+            preparedStatement.setLong(1,mid);
+            preparedStatement.setLong(2,id);
+            int rowsAffected = preparedStatement.executeUpdate();
+            if (rowsAffected == 0) {
+                throw new SQLException("Failed to save Coin.");
+            }
+        }
+    }
+
     public Optional<List<DanmuRecord>> findBybv(String bv) throws SQLException {
         List<DanmuRecord> records = new ArrayList<>();
         String query = "SELECT * FROM danmu WHERE bv=? ORDER BY time ASC";
@@ -53,6 +66,7 @@ public abstract class DanmuRecordService {
 
         return Optional.ofNullable(records);
     }
+
     public Optional<DanmuRecord> findByid(long id) throws SQLException {
         String query = "SELECT * FROM danmu WHERE id=?";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
@@ -71,6 +85,7 @@ public abstract class DanmuRecordService {
         preparedStatement.close();
         return Optional.ofNullable(record);
     }
+
     public Optional<List<DanmuRecord>> findBymid(long mid) throws SQLException {
         List<DanmuRecord> records = new ArrayList<>();
         String query = "SELECT * FROM danmu WHERE mid=?";
@@ -90,6 +105,7 @@ public abstract class DanmuRecordService {
         preparedStatement.close();
         return Optional.ofNullable(records);
     }
+
     public void likedanmu(long mid, long id) throws SQLException {
         String query = "INSERT INTO like_danmu (mid, id) VALUES (?, ?)";
         PreparedStatement statement = connection.prepareStatement(query);
@@ -101,6 +117,7 @@ public abstract class DanmuRecordService {
         }
         statement.close();
     }
+
     public void dislikedanmu(long mid, long id) throws SQLException {
         String query = "DELETE FROM like_danmu WHERE (mid = ?) AND (id = ?)";
         PreparedStatement statement = connection.prepareStatement(query);
@@ -112,6 +129,7 @@ public abstract class DanmuRecordService {
         }
         statement.close();
     }
+
     public Optional<Pair<Long, Long>> checkifExistLike(Long mid, Long id) throws SQLException {
         String query = "SELECT mid, id FROM like_danmu WHERE (mid = ?) AND (id = ?)";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
@@ -126,6 +144,7 @@ public abstract class DanmuRecordService {
         preparedStatement.close();
         return Optional.ofNullable(pair);
     }
+
     public Optional<List<Long>> displayDanmuFalse(String bv, float Timestart, float Timeend) throws SQLException {
         List<Long> ids = new ArrayList<>();
         String query = "SELECT DISTINCT id FROM danmu WHERE bv=? AND time > ? AND time < ? ORDER BY time ASC";
