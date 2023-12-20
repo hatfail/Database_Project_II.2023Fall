@@ -1,5 +1,6 @@
 package io.sustc.service.impl;
 
+import io.sustc.DataBaseConfig.DatabaseConfig;
 import io.sustc.Recordservice.UserRecordService;
 import io.sustc.dto.AuthInfo;
 import io.sustc.dto.RegisterUserReq;
@@ -13,26 +14,76 @@ import java.text.SimpleDateFormat;
 import java.util.Optional;
 
 public class UserServiceImpl implements UserService {
+    public static DatabaseConfig DBC = new DatabaseConfig();
     public static UserRecordService URS;
-    public static boolean checkAuth(AuthInfo auth) throws SQLException {
-        Optional<UserRecord> URm = URS.findById(auth.getMid());
+
+    static {
+        try {
+            URS = new UserRecordService(DBC) {
+                @Override
+                public void saveUR(long mid, String name, String sex, String bir, short level, String sign, long coin, UserRecord.Identity id, String pas, String qq, String wechat) throws SQLException, SQLException {
+                    super.saveUR(mid, name, sex, bir, level, sign, coin, id, pas, qq, wechat);
+                }
+            };
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static boolean checkAuth(AuthInfo auth) {
+        Optional<UserRecord> URm = null;
+        try {
+            URm = URS.findById(auth.getMid());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         Optional<UserRecord> URq = null;
-        if (auth.getQq() != null) URq = URS.findByqq(auth.getQq());
+        if (auth.getQq() != null) {
+            try {
+                URq = URS.findByqq(auth.getQq());
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
         Optional<UserRecord> URw = null;
-        if (auth.getWechat() != null) URw = URS.findBywechat(auth.getWechat());
-        if ((!URq.isPresent()) && (!URq.isPresent()) && (URq.get().getMid() != URw.get().getMid())) return false;
-        if ((!URq.isPresent()) && (!URw.isPresent()) && (!URm.isPresent())) return false;
-        return true;
+        if (auth.getWechat() != null) {
+            try {
+                URw = URS.findBywechat(auth.getWechat());
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        UserRecord urm = null,urq = null,urw = null;
+        if (URm.isPresent()) {
+            urm = URm.get();
+            return urm.getPassword().equals(auth.getPassword());
+        }
+        if (URq.isPresent()) urq = URq.get();
+        if (URw.isPresent()) urw = URw.get();
+        if ((!URq.isPresent())&&(!URw.isPresent())) return false;
+        if (((!URq.isPresent())&&(URw.isPresent()))||((URq.isPresent())&&(!URw.isPresent()))) return true;
+        return urq.getMid() == urw.getMid();
     }
     @Override
-    public long register(RegisterUserReq req) throws SQLException {
+    public long register(RegisterUserReq req) {
         UserRecord UR = new UserRecord();
         String pattern = "MM月dd日";
         SimpleDateFormat SDF = new SimpleDateFormat(pattern);
-        long id = URS.GetTotalUsers();
+        long id = 0;
+        try {
+            id = URS.GetTotalUsers();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         AuthInfo ai = new AuthInfo();
-        if ((req.getPassword()==null)||(req.getPassword().length()==0)||(req.getName()==null)||(req.getName().length()==0)||(req.getSex()==null)) return -1;
-        if ((URS.findByqq(req.getQq()).isPresent())||(URS.findBywechat(req.getWechat()).isPresent())||(URS.findByname(req.getName()).isPresent())) return -1;
+        if ((req.getPassword() == null) || (req.getPassword().length() == 0) || (req.getName() == null) || (req.getName().length() == 0) || (req.getSex() == null))
+            return -1;
+        try {
+            if ((URS.findByqq(req.getQq()).isPresent()) || (URS.findBywechat(req.getWechat()).isPresent()) || (URS.findByname(req.getName()).isPresent()))
+                return -1;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         try {
             SDF.parse(req.getBirthday());
         } catch (ParseException e) {
@@ -48,59 +99,115 @@ public class UserServiceImpl implements UserService {
         UR.setSign(req.getSign());
         UR.setLevel((short) 0);
         UR.setIdentity(UserRecord.Identity.valueOf("USER"));
-        URS.saveUR(UR.getMid(),UR.getName(),UR.getSex(),UR.getBirthday(),UR.getLevel(),UR.getSign(),UR.getCoin(),UR.getIdentity(),UR.getPassword(),UR.getQq(),UR.getWechat());
+        try {
+            URS.saveUR(UR.getMid(), UR.getName(), UR.getSex(), UR.getBirthday(), UR.getLevel(), UR.getSign(), UR.getCoin(), UR.getIdentity(), UR.getPassword(), UR.getQq(), UR.getWechat());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         return id;
     }
 
     @Override
-    public boolean deleteAccount(AuthInfo auth, long mid) throws SQLException {
+    public boolean deleteAccount(AuthInfo auth, long mid) {
         if (!checkAuth(auth)) return false;
-        Optional<UserRecord> opURm = URS.findById(mid);
+        Optional<UserRecord> opURm = null;
+        try {
+            opURm = URS.findById(mid);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         UserRecord URm = new UserRecord();
-        Optional<UserRecord> opURa = URS.findByqq(auth.getQq());
+        Optional<UserRecord> opURa = null;
+        try {
+            opURa = URS.findByqq(auth.getQq());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         UserRecord URa = new UserRecord();
         if (opURm.isPresent()) URm = opURm.get();
         if (opURa.isPresent()) URa = opURa.get();
-        if ((URa.getMid()!=mid)&&(URa.getIdentity()== UserRecord.Identity.USER)) return false;
-        if ((URa.getIdentity()== UserRecord.Identity.SUPERUSER) && ((!opURm.isPresent()) || ((opURm.isPresent())&&((URa.getMid()!=mid)||(URm.getIdentity()== UserRecord.Identity.SUPERUSER))))) return false;
-        URS.UserDelete(mid);
+        if ((URa.getMid() != mid) && (URa.getIdentity() == UserRecord.Identity.USER)) return false;
+        if ((URa.getIdentity() == UserRecord.Identity.SUPERUSER) && ((!opURm.isPresent()) || ((opURm.isPresent()) && ((URa.getMid() != mid) || (URm.getIdentity() == UserRecord.Identity.SUPERUSER)))))
+            return false;
+        try {
+            URS.UserDelete(mid);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
     @Override
-    public boolean follow(AuthInfo auth, long followeeMid) throws SQLException {
+    public boolean follow(AuthInfo auth, long followeeMid) {
         if (!checkAuth(auth)) return false;
-        if (!URS.findById(followeeMid).isPresent()) return false;
-        if (URS.FindFollowing(auth.getMid(), followeeMid).isPresent()) URS.DisFollowing(auth.getMid(), followeeMid);
-        else URS.Following(auth.getMid(), followeeMid);
+        try {
+            if (!URS.findById(followeeMid).isPresent()) return false;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (URS.FindFollowing(auth.getMid(), followeeMid).isPresent()) URS.DisFollowing(auth.getMid(), followeeMid);
+            else URS.Following(auth.getMid(), followeeMid);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
     @Override
-    public UserInfoResp getUserInfo(long mid) throws SQLException {
-        Optional<UserRecord> UR = URS.findById(mid);
+    public UserInfoResp getUserInfo(long mid) {
+        Optional<UserRecord> UR = null;
+        try {
+            UR = URS.findById(mid);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         if (UR.isPresent()) return null;
         else {
             UserInfoResp UIR = new UserInfoResp();
             UIR.setMid(mid);
             Optional<long[]> opL;
             Optional<String[]> opS;
-            opL = URS.Getfollowee(mid);
+            try {
+                opL = URS.Getfollowee(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opL.isPresent()) UIR.setFollower(opL.get());
             else UIR.setFollower(null);
-            opL = URS.Getfollower(mid);
+            try {
+                opL = URS.Getfollower(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opL.isPresent()) UIR.setFollowing(opL.get());
             else UIR.setFollowing(null);
-            opS = URS.GetCollect(mid);
+            try {
+                opS = URS.GetCollect(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opS.isPresent()) UIR.setCollected(opS.get());
             else UIR.setCollected(null);
-            opS = URS.GetLike(mid);
+            try {
+                opS = URS.GetLike(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opS.isPresent()) UIR.setLiked(opS.get());
             else UIR.setLiked(null);
-            opS = URS.GetPost(mid);
+            try {
+                opS = URS.GetPost(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opS.isPresent()) UIR.setPosted(opS.get());
             else UIR.setPosted(null);
-            opS = URS.GetWatch(mid);
+            try {
+                opS = URS.GetWatch(mid);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             if (opS.isPresent()) UIR.setWatched(opS.get());
             else UIR.setWatched(null);
             UIR.setCoin(UR.get().getCoin());
