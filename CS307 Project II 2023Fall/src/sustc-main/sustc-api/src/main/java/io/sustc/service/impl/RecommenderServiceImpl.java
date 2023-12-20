@@ -19,15 +19,28 @@ public class RecommenderServiceImpl implements RecommenderService {
     public static VideoRecordService VRS;
 
     @Override
-    public List<String> recommendNextVideo(String bv) throws SQLException {
+    public List<String> recommendNextVideo(String bv) {
         List<String> rec = new ArrayList<>();
         List<String> bvs = new ArrayList<>();
         List<SimpleEntry<String, Long>> Rec = new ArrayList<>();
-        if (!VRS.findBybv(bv).isPresent()) return null;
-        bvs = VRS.GetAllVideos();
+        try {
+            if (!VRS.findBybv(bv).isPresent()) return null;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            bvs = VRS.GetAllVideos();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         for (String s : bvs) {
             if (s.equals(bv)) continue;
-            long similar = VRS.findRecommend(bv, s).get();
+            long similar = 0;
+            try {
+                similar = VRS.findRecommend(bv, s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             Rec.add(new SimpleEntry<>(s, similar));
         }
         Collections.sort(Rec, new Comparator<SimpleEntry<String, Long>>() {
@@ -43,22 +56,55 @@ public class RecommenderServiceImpl implements RecommenderService {
     }
 
     @Override
-    public List<String> generalRecommendations(int pageSize, int pageNum) throws SQLException {
+    public List<String> generalRecommendations(int pageSize, int pageNum) {
         if ((pageNum <= 0) || (pageSize <= 0)) return null;
-        List<String> bvs = VRS.GetAllVideos();
+        List<String> bvs = null;
+        try {
+            bvs = VRS.GetAllVideos();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         List<SimpleEntry<String, Double>> popularity = new ArrayList<>();
         List<String> ret = new ArrayList<>();
         for (String s : bvs) {
             long view, like, coin, fav, danmu;
             double viewtime, dur;
             double pop, vrate, lrate, crate, frate, drate;
-            view = VRS.GetTotalView(s).get();
-            like = VRS.GetTotalLike(s).get();
-            coin = VRS.GetTotalCoin(s).get();
-            fav = VRS.GetTotalFavorite(s).get();
-            danmu = VRS.GetTotalDanmu(s).get();
-            viewtime = VRS.GetViewTime(s).get();
-            dur = VRS.findBybv(s).get().getDuration();
+            try {
+                view = VRS.GetTotalView(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                like = VRS.GetTotalLike(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                coin = VRS.GetTotalCoin(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                fav = VRS.GetTotalFavorite(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                danmu = VRS.GetTotalDanmu(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                viewtime = VRS.GetViewTime(s).get();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            try {
+                dur = VRS.findBybv(s).get().getDuration();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             vrate = max(1.0 * viewtime / dur, 1.0);
             lrate = max(1.0 * like / view, 1.0);
             crate = max(1.0 * coin / view, 1.0);
@@ -83,7 +129,7 @@ public class RecommenderServiceImpl implements RecommenderService {
     }
 
     @Override
-    public List<String> recommendVideosForUser(AuthInfo auth, int pageSize, int pageNum) throws SQLException {
+    public List<String> recommendVideosForUser(AuthInfo auth, int pageSize, int pageNum) {
         if (!UserServiceImpl.checkAuth(auth)) return null;
         if ((pageNum <= 0) || (pageSize <= 0)) return null;
         List<String> ret = new ArrayList<>();
@@ -92,19 +138,31 @@ public class RecommenderServiceImpl implements RecommenderService {
         List<Long> view = new ArrayList<>();
         List<SimpleEntry<Long, Long>> friendsSQL = new ArrayList<>();
         List<Long> friends = new ArrayList<>();
-        friendsSQL = UserServiceImpl.URS.GetFriends(auth.getMid()).get();
+        try {
+            friendsSQL = UserServiceImpl.URS.GetFriends(auth.getMid()).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         for (SimpleEntry<Long, Long> pll : friendsSQL) {
             if (pll.getKey() == auth.getMid()) friends.add(pll.getValue());
             else friends.add(pll.getKey());
         }
-        videolist = VRS.GetAllVideos();
+        try {
+            videolist = VRS.GetAllVideos();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         for (String video : videolist) {
-            if (!VRS.findView(video, auth.getMid())) {
-                long tot = 0;
-                for (long fr : friends) {
-                    if (VRS.findView(video, fr)) tot++;
+            try {
+                if (!VRS.findView(video, auth.getMid())) {
+                    long tot = 0;
+                    for (long fr : friends) {
+                        if (VRS.findView(video, fr)) tot++;
+                    }
+                    RecommendList.add(new SimpleEntry<>(video, tot));
                 }
-                RecommendList.add(new SimpleEntry<>(video, tot));
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
             }
         }
         Collections.sort(RecommendList, new Comparator<SimpleEntry<String, Long>>() {
@@ -151,22 +209,39 @@ public class RecommenderServiceImpl implements RecommenderService {
     }
 
     @Override
-    public List<Long> recommendFriends(AuthInfo auth, int pageSize, int pageNum) throws SQLException {
+    public List<Long> recommendFriends(AuthInfo auth, int pageSize, int pageNum) {
         if (!UserServiceImpl.checkAuth(auth)) return null;
         if ((pageNum <= 0) || (pageSize <= 0)) return null;
         List<Long> ret = new ArrayList<>();
-        List<Long> Users = UserServiceImpl.URS.GetallUsers().get();
+        List<Long> Users = null;
+        try {
+            Users = UserServiceImpl.URS.GetallUsers().get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         List<Long> Friendpotential = new ArrayList<>();
         List<Long> Following = new ArrayList<>();
         List<SimpleEntry<Long, Long>> CheckFriends = new ArrayList<>();
-        if (UserServiceImpl.URS.Getfollower(auth.getMid()).isPresent())
-            Following = UserServiceImpl.URS.GetfollowerList(auth.getMid()).get();
+        try {
+            if (UserServiceImpl.URS.Getfollower(auth.getMid()).isPresent())
+                Following = UserServiceImpl.URS.GetfollowerList(auth.getMid()).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
         for (long user : Users) {
-            if ((UserServiceImpl.URS.FindFollowing(user, auth.getMid()).isPresent()) || (UserServiceImpl.URS.FindFollowing(auth.getMid(), user).isPresent()))
-                continue;
+            try {
+                if ((UserServiceImpl.URS.FindFollowing(user, auth.getMid()).isPresent()) || (UserServiceImpl.URS.FindFollowing(auth.getMid(), user).isPresent()))
+                    continue;
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
             long tot = 0;
             for (long foll : Following) {
-                if (UserServiceImpl.URS.FindFollowing(foll, user).isPresent()) tot++;
+                try {
+                    if (UserServiceImpl.URS.FindFollowing(foll, user).isPresent()) tot++;
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
             }
             CheckFriends.add(new SimpleEntry<>(user, tot));
         }
