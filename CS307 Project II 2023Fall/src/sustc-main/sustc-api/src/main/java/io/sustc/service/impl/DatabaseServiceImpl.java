@@ -45,32 +45,17 @@ public class DatabaseServiceImpl implements DatabaseService {
             List<UserRecord> userRecords,
             List<VideoRecord> videoRecords
     ) {
-        long i=1;
-        for (DanmuRecord DR : danmuRecords) {
-            try {
-                DanmuServiceImpl.DRS.saves(DR.getBv(),DR.getMid(),DR.getTime(),DR.getPostTime(),DR.getContent(),i);
-                i++;
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            for (long mid : DR.getLikedBy()) {
-                try {
-                    DanmuServiceImpl.DRS.saveLike(mid,i);
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }
+        long i = 1;
         for (UserRecord ur : userRecords) {
             long mid = ur.getMid();
             try {
-                UserServiceImpl.URS.saveUR(ur.getMid(),ur.getName(),ur.getSex(),ur.getBirthday(),ur.getLevel(),ur.getSign(),ur.getCoin(),ur.getIdentity(),ur.getPassword(),ur.getQq(),ur.getWechat());
+                UserServiceImpl.URS.saveUR(ur.getMid(), ur.getName(), ur.getSex(), ur.getBirthday(), ur.getLevel(), ur.getSign(), ur.getCoin(), ur.getIdentity(), ur.getPassword(), ur.getQq(), ur.getWechat());
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
             for (long follower : ur.getFollowing()) {
                 try {
-                    UserServiceImpl.URS.saveFollower(mid,follower);
+                    UserServiceImpl.URS.saveFollower(mid, follower);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
@@ -79,36 +64,51 @@ public class DatabaseServiceImpl implements DatabaseService {
         for (VideoRecord vr : videoRecords) {
             String bv = vr.getBv();
             try {
-                VideoServiceImpl.VRS.saveVR(vr.getBv(),vr.getDuration(),vr.getOwnerMid(),vr.getDescription(),vr.getPublicTime(),vr.getTitle(),vr.getReviewTime(),vr.getOwnerName());
+                VideoServiceImpl.VRS.saveVR(vr.getBv(), vr.getDuration(), vr.getOwnerMid(), vr.getDescription(), vr.getPublicTime(), vr.getTitle(), vr.getReviewTime(), vr.getOwnerName());
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
             for (long l : vr.getCoin()) {
                 try {
-                    VideoServiceImpl.VRS.saveCoin(bv,l);
+                    VideoServiceImpl.VRS.saveCoin(bv, l);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
             }
             for (long l : vr.getLike()) {
                 try {
-                    VideoServiceImpl.VRS.saveLike(bv,l);
+                    VideoServiceImpl.VRS.saveLike(bv, l);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
             }
             for (long l : vr.getFavorite()) {
                 try {
-                    VideoServiceImpl.VRS.saveFavorite(bv,l);
+                    VideoServiceImpl.VRS.saveFavorite(bv, l);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
                 }
             }
-            for (int ii=0;ii<vr.getViewerMids().length;ii++) {
+            for (int ii = 0; ii < vr.getViewerMids().length; ii++) {
                 try {
-                    VideoServiceImpl.VRS.saveView(bv,vr.getViewerMids()[ii],vr.getViewTime()[ii]);
+                    VideoServiceImpl.VRS.saveView(bv, vr.getViewerMids()[ii], vr.getViewTime()[ii]);
                 } catch (SQLException e) {
                     throw new RuntimeException(e);
+                }
+            }
+            for (DanmuRecord DR : danmuRecords) {
+                try {
+                    DanmuServiceImpl.DRS.saves(DR.getBv(), DR.getMid(), DR.getTime(), DR.getPostTime(), DR.getContent(), i);
+                    i++;
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                for (long mid : DR.getLikedBy()) {
+                    try {
+                        DanmuServiceImpl.DRS.saveLike(mid, i);
+                    } catch (SQLException e) {
+                        throw new RuntimeException(e);
+                    }
                 }
             }
         }
