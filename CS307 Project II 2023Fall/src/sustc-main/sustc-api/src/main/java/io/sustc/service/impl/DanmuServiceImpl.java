@@ -52,36 +52,20 @@ public class DanmuServiceImpl implements DanmuService {
             throw new RuntimeException(e);
         }
         if (!v.isPresent()) {
-            try {
-                output.write("fail to send danmu : there is no video related to " + bv + "\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to send danmu : there is no video related to " + bv);
             return -1;
         }
         VideoRecord vr = v.get();
         if ((content == null) || (content.length() == 0)) {
-            try {
-                output.write("fail to send danmu : content is null or empty\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to send danmu : content is null or empty");
             return -1;
         }
         if (!checkVideoPublic(vr.getPublicTime())) {
-            try {
-                output.write("fail to send danmu : video related to bv " + bv + " is not public\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to send danmu : video related to bv " + bv + " is not public");
             return -1;
         }
         if (!checkAuth(auth)) {
-            try {
-                output.write("fail to send danmu : user information is invalid\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to send danmu : user information is invalid");
             return -1;
         }
         Date date = new Date(System.currentTimeMillis());
@@ -113,28 +97,16 @@ public class DanmuServiceImpl implements DanmuService {
             throw new RuntimeException(e);
         }
         if (!v.isPresent()) {
-            try {
-                output.write("fail to display danmu : there is no video related to " + bv + "\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to display danmu : there is no video related to " + bv);
             return null;
         }
         VideoRecord vr = v.get();
         if ((timeStart < 0) || (timeStart > vr.getDuration()) || (timeEnd < 0) || (timeEnd > vr.getDuration()) || (timeStart > timeEnd)) {
-            try {
-                output.write("fail to display danmu : timeStart or timeEnd is invalid (<=0 or over the duration of this video\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to display danmu : timeStart or timeEnd is invalid (<=0 or over the duration of this video");
             return null;
         }
         if (!checkVideoPublic(vr.getPublicTime())) {
-            try {
-                output.write("fail to display danmu : the video is not public\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to display danmu : the video is not public");
             return null;
         }
         try {
@@ -187,42 +159,26 @@ public class DanmuServiceImpl implements DanmuService {
     public boolean likeDanmu(AuthInfo auth, long id) {
         try {
             if (!DRS.findByid(id).isPresent()) {
-                try {
-                    output.write("fail to like danmu : there is no danmu related to id = " + id + "\n");
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+                System.out.println("fail to like danmu : there is no danmu related to id = " + id);
                 return false;
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
         if (!checkAuth(auth)) {
-            try {
-                output.write("fail to like danmu : user information is invalid\n");
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            System.out.println("fail to like danmu : user information is invalid");
             return false;
         }
         try {
             if (!DRS.checkifExistLike(auth.getMid(), id).isPresent()) {
-                try {
-                    output.write("successfully like danmu (id = " + id + ")\n");
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-                DRS.likedanmu(auth.getMid(), id);
+                output.write("successfully like danmu (id = " + id + ")\n");
+               DRS.likedanmu(auth.getMid(), id);
             }
             else {
-                try {
-                    output.write("successfully dislike danmu (id = " + id + ")\n");
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
+                output.write("successfully dislike danmu (id = " + id + ")\n");
                 DRS.dislikedanmu(auth.getMid(), id);
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new RuntimeException(e);
         }
         return true;
