@@ -7,12 +7,14 @@ import io.sustc.dto.RegisterUserReq;
 import io.sustc.dto.UserInfoResp;
 import io.sustc.dto.UserRecord;
 import io.sustc.service.UserService;
+import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Optional;
 
+@Service
 public class UserServiceImpl implements UserService {
     public static DatabaseConfig DBC = new DatabaseConfig();
     public static UserRecordService URS;
@@ -76,17 +78,29 @@ public class UserServiceImpl implements UserService {
             throw new RuntimeException(e);
         }
         AuthInfo ai = new AuthInfo();
-        if ((req.getPassword() == null) || (req.getPassword().length() == 0) || (req.getName() == null) || (req.getName().length() == 0) || (req.getSex() == null))
+        if ((req.getPassword() == null) || (req.getPassword().length() == 0)) {
+            System.out.println("fail to register a new user : password is null or empty");
             return -1;
+        }
+        if ((req.getName() == null) || (req.getName().length() == 0)){
+            System.out.println("fail to register a new user : name is null or empty");
+        }
+        if (req.getSex() == null) {
+            System.out.println("fail to register a new user : sex is null");
+            return -1;
+        }
         try {
-            if ((URS.findByqq(req.getQq()).isPresent()) || (URS.findBywechat(req.getWechat()).isPresent()) || (URS.findByname(req.getName()).isPresent()))
+            if ((URS.findByqq(req.getQq()).isPresent()) || (URS.findBywechat(req.getWechat()).isPresent()) || (URS.findByname(req.getName()).isPresent())) {
+                System.out.println("fail to register a new user : qq or whechat or name is exist");
                 return -1;
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
         try {
             SDF.parse(req.getBirthday());
         } catch (ParseException e) {
+            System.out.println("fail to register a new user : birthday is invalid");
             return -1;
         }
         UR.setBirthday(req.getBirthday());
@@ -104,12 +118,16 @@ public class UserServiceImpl implements UserService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        System.out.println("successfully register a new user, the mid of the new registered user is " + id);
         return id;
     }
 
     @Override
     public boolean deleteAccount(AuthInfo auth, long mid) {
-        if (!checkAuth(auth)) return false;
+        if (!checkAuth(auth)) {
+            System.out.println("fail to delete a user : user information is invalid");
+            return false;
+        }
         Optional<UserRecord> opURm = null;
         try {
             opURm = URS.findById(mid);
@@ -126,28 +144,46 @@ public class UserServiceImpl implements UserService {
         UserRecord URa = new UserRecord();
         if (opURm.isPresent()) URm = opURm.get();
         if (opURa.isPresent()) URa = opURa.get();
-        if ((URa.getMid() != mid) && (URa.getIdentity() == UserRecord.Identity.USER)) return false;
-        if ((URa.getIdentity() == UserRecord.Identity.SUPERUSER) && ((!opURm.isPresent()) || ((opURm.isPresent()) && ((URa.getMid() != mid) || (URm.getIdentity() == UserRecord.Identity.SUPERUSER)))))
+        if ((URa.getMid() != mid) && (URa.getIdentity() == UserRecord.Identity.USER)) {
+            System.out.println("fail to delete user (mid = " + mid + ") : current user is not a superuser");
             return false;
+        }
+        if ((URa.getIdentity() == UserRecord.Identity.SUPERUSER) && ((!opURm.isPresent()) || ((opURm.isPresent()) && ((URa.getMid() != mid) || (URm.getIdentity() == UserRecord.Identity.SUPERUSER))))) {
+            System.out.println("fail to delete user (mid = " + mid + ") : mid is invalid or the user (mid =  " + mid +  ") is a superuser");
+            return false;
+        }
         try {
             URS.UserDelete(mid);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        System.out.println("successfully delete user (mid = " + mid + ")");
         return true;
     }
 
     @Override
     public boolean follow(AuthInfo auth, long followeeMid) {
-        if (!checkAuth(auth)) return false;
+        if (!checkAuth(auth)) {
+            System.out.println("fail to follow user (mid = " + auth.getMid() + ") : user information is invalid");
+            return false;
+        }
         try {
-            if (!URS.findById(followeeMid).isPresent()) return false;
+            if (!URS.findById(followeeMid).isPresent()) {
+                System.out.println("fail to follow user (mid = " + auth.getMid() + ") : there is no user related to mid " + followeeMid);
+                return false;
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
         try {
-            if (URS.FindFollowing(auth.getMid(), followeeMid).isPresent()) URS.DisFollowing(auth.getMid(), followeeMid);
-            else URS.Following(auth.getMid(), followeeMid);
+            if (URS.FindFollowing(auth.getMid(), followeeMid).isPresent()) {
+                System.out.println("successfully disfollowing user (mid = " + auth.getMid() + ")");
+                URS.DisFollowing(auth.getMid(), followeeMid);
+            }
+            else {
+                System.out.println("successfully following user (mid = " + auth.getMid() + ")");
+                URS.Following(auth.getMid(), followeeMid);
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -162,7 +198,10 @@ public class UserServiceImpl implements UserService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        if (UR.isPresent()) return null;
+        if (UR.isPresent()) {
+            System.out.println("fail to get user (mid = " + mid + ")'s information : there is no user related to mid " + mid);
+            return null;
+        }
         else {
             UserInfoResp UIR = new UserInfoResp();
             UIR.setMid(mid);
@@ -211,6 +250,9 @@ public class UserServiceImpl implements UserService {
             if (opS.isPresent()) UIR.setWatched(opS.get());
             else UIR.setWatched(null);
             UIR.setCoin(UR.get().getCoin());
+            System.out.println("successfully get user (mid = " + mid + ")'s information:");
+            System.out.println("mid : " + UIR.getMid());
+            System.out.println("coin : " + UIR.getCoin());
             return UIR;
         }
     }
