@@ -5,6 +5,7 @@ import io.sustc.Recordservice.DanmuRecordService;
 import io.sustc.dto.AuthInfo;
 import io.sustc.dto.VideoRecord;
 import io.sustc.service.DanmuService;
+import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -15,6 +16,7 @@ import java.util.Optional;
 import static io.sustc.service.impl.UserServiceImpl.checkAuth;
 import static io.sustc.service.impl.VideoServiceImpl.checkVideoPublic;
 
+@Service
 public class DanmuServiceImpl implements DanmuService {
     public static DatabaseConfig DBC = new DatabaseConfig();
     public static DanmuRecordService DRS;
@@ -38,11 +40,23 @@ public class DanmuServiceImpl implements DanmuService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        if (!v.isPresent()) return -1;
+        if (!v.isPresent()) {
+            System.out.println("fail to send danmu : there is no video related to " + bv);
+            return -1;
+        }
         VideoRecord vr = v.get();
-        if ((content == null) || (content.length() == 0)) return -1;
-        if (!checkVideoPublic(vr.getPublicTime())) return -1;
-        if (!checkAuth(auth)) return -1;
+        if ((content == null) || (content.length() == 0)) {
+            System.out.println("fail to send danmu : content is null or empty");
+            return -1;
+        }
+        if (!checkVideoPublic(vr.getPublicTime())) {
+            System.out.println("fail to send danmu : video related to bv " + bv + " is not public");
+            return -1;
+        }
+        if (!checkAuth(auth)) {
+            System.out.println("fail to send danmu : user information is invalid");
+            return -1;
+        }
         Date date = new Date(System.currentTimeMillis());
         long id = 0;
         try {
@@ -55,6 +69,7 @@ public class DanmuServiceImpl implements DanmuService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        System.out.println("successfully send danmu, the id of tis danmu is " + id);
         return id;
     }
 
@@ -66,11 +81,20 @@ public class DanmuServiceImpl implements DanmuService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        if (!v.isPresent()) return null;
-        VideoRecord vr = v.get();
-        if ((timeStart < 0) || (timeStart > vr.getDuration()) || (timeEnd < 0) || (timeEnd > vr.getDuration()) || (timeStart > timeEnd))
+        if (!v.isPresent()) {
+            System.out.println("fail to display danmu : there is no video related to " + bv);
             return null;
-        if (!checkVideoPublic(vr.getPublicTime())) return null;
+        }
+        VideoRecord vr = v.get();
+        if ((timeStart < 0) || (timeStart > vr.getDuration()) || (timeEnd < 0) || (timeEnd > vr.getDuration()) || (timeStart > timeEnd)) {
+            System.out.println("fail to display danmu : timeStart or timeEnd is invalid (<=0 or over the duration of this video");
+            return null;
+        }
+        if (!checkVideoPublic(vr.getPublicTime())) {
+            System.out.println("fail to display danmu : the video is not public");
+            return null;
+        }
+        System.out.println("successfully display danmu from startpoint" + timeStart + " to endpoint " + timeEnd + " as a list below");
         if (filter) {
             Optional<List<Long>> op = null;
             try {
@@ -78,8 +102,14 @@ public class DanmuServiceImpl implements DanmuService {
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            if (!op.isPresent()) return null;
-            else return op.get();
+            if (!op.isPresent()) return op.get();
+            else {
+                List<Long> danmu = op.get();
+                for (long id : danmu) {
+                    System.out.println(id);
+                }
+                return danmu;
+            }
         } else {
             Optional<List<Long>> op = null;
             try {
@@ -88,21 +118,39 @@ public class DanmuServiceImpl implements DanmuService {
                 throw new RuntimeException(e);
             }
             if (!op.isPresent()) return null;
-            else return op.get();
+            else {
+                List<Long> danmu = op.get();
+                for (long id : danmu) {
+                    System.out.println(id);
+                }
+                return danmu;
+            }
         }
     }
 
     @Override
     public boolean likeDanmu(AuthInfo auth, long id) {
         try {
-            if (!DRS.findByid(id).isPresent()) return false;
+            if (!DRS.findByid(id).isPresent()) {
+                System.out.println("fail to like danmu : there is no danmu related to id = " + id);
+                return false;
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        if (!checkAuth(auth)) return false;
+        if (!checkAuth(auth)) {
+            System.out.println("fail to like danmu : user information is invalid");
+            return false;
+        }
         try {
-            if (!DRS.checkifExistLike(auth.getMid(), id).isPresent()) DRS.likedanmu(auth.getMid(), id);
-            else DRS.dislikedanmu(auth.getMid(), id);
+            if (!DRS.checkifExistLike(auth.getMid(), id).isPresent()) {
+               System.out.println("successfully like danmu (id = " + id + ")");
+               DRS.likedanmu(auth.getMid(), id);
+            }
+            else {
+                System.out.println("successfully dislike danmu (id = " + id + ")");
+                DRS.dislikedanmu(auth.getMid(), id);
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
