@@ -5,9 +5,10 @@ import io.sustc.dto.AuthInfo;
 import io.sustc.dto.UserRecord;
 import io.sustc.dto.VideoRecord;
 import io.sustc.service.RecommenderService;
-import java.util.AbstractMap.SimpleEntry;
+import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
+import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -15,6 +16,7 @@ import java.util.List;
 
 import static java.lang.Math.max;
 
+@Service
 public class RecommenderServiceImpl implements RecommenderService {
     public static VideoRecordService VRS;
 
@@ -24,7 +26,10 @@ public class RecommenderServiceImpl implements RecommenderService {
         List<String> bvs = new ArrayList<>();
         List<SimpleEntry<String, Long>> Rec = new ArrayList<>();
         try {
-            if (!VRS.findBybv(bv).isPresent()) return null;
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to recommend next video : there is no video related to " + bv);
+                return null;
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -49,7 +54,9 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
+        System.out.println("successfully recommend next videos as the list below:");
         for (int i = 0; i < max(5, Rec.size()); i++) {
+            System.out.println(Rec.get(i).getKey());
             rec.add(Rec.get(i).getKey());
         }
         return rec;
@@ -57,7 +64,10 @@ public class RecommenderServiceImpl implements RecommenderService {
 
     @Override
     public List<String> generalRecommendations(int pageSize, int pageNum) {
-        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        if ((pageNum <= 0) || (pageSize <= 0)) {
+            System.out.println("fail to get list of general recommendations : pageNum or pageSize is not a positive integer");
+            return null;
+        }
         List<String> bvs = null;
         try {
             bvs = VRS.GetAllVideos();
@@ -119,10 +129,12 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
+        System.out.println("successfully get general recommendations as list below:");
         long len = popularity.size();
         if (len < (pageNum - 1) * pageSize)
             return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(len, pageNum * pageSize); i++) {
+            System.out.println(popularity.get(i).getKey());
             ret.add(popularity.get(i).getKey());
         }
         return ret;
@@ -130,8 +142,14 @@ public class RecommenderServiceImpl implements RecommenderService {
 
     @Override
     public List<String> recommendVideosForUser(AuthInfo auth, int pageSize, int pageNum) {
-        if (!UserServiceImpl.checkAuth(auth)) return null;
-        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to recommend videos for this user: user information is invalid");
+            return null;
+        }
+        if ((pageNum <= 0) || (pageSize <= 0)) {
+            System.out.println("fail to recommend videos for this user : pageNum or pageSize is not a positive number");
+            return null;
+        }
         List<String> ret = new ArrayList<>();
         List<SimpleEntry<String, Long>> RecommendList = new ArrayList<>();
         List<String> videolist = new ArrayList<>();
@@ -200,9 +218,11 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return -1;
             }
         });
+        System.out.println("successfully recommend videos for current user as a list below");
         long len = RecommendList.size();
         if (len < ((pageNum - 1) * pageSize)) return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
+            System.out.println(RecommendList.get(i).getKey());
             ret.add(RecommendList.get(i).getKey());
         }
         return ret;
@@ -210,8 +230,14 @@ public class RecommenderServiceImpl implements RecommenderService {
 
     @Override
     public List<Long> recommendFriends(AuthInfo auth, int pageSize, int pageNum) {
-        if (!UserServiceImpl.checkAuth(auth)) return null;
-        if ((pageNum <= 0) || (pageSize <= 0)) return null;
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to recommend friends to current user : user information is invalid");
+            return null;
+        }
+        if ((pageNum <= 0) || (pageSize <= 0)) {
+            System.out.println("fail to recommend friends to current user : pageNum or pageSize is not a positive integer");
+            return null;
+        }
         List<Long> ret = new ArrayList<>();
         List<Long> Users = null;
         try {
@@ -259,9 +285,11 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return -1;
             }
         });
+        System.out.println("successfully recommend friends for current user as a list below");
         long len = CheckFriends.size();
         if (len < ((pageNum - 1) * pageSize)) return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
+            System.out.println(CheckFriends.get(i).getKey());
             ret.add(CheckFriends.get(i).getKey());
         }
         return ret;
