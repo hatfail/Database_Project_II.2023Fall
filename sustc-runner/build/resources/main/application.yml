@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres?charset=UTF-8  # change this to your own jdbc url
+    username: postgres  # change this to your own username (avoid using a superuser)
+    password: 107859SQL  # change this to your own password
+
+---
+
+benchmark:
+  data-path: data
+  student-mode: true

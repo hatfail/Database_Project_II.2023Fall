@@ -1,0 +1,27 @@
+{
+  "groups": [
+    {
+      "name": "benchmark",
+      "type": "io.sustc.benchmark.BenchmarkConfig",
+      "sourceType": "io.sustc.benchmark.BenchmarkConfig"
+    }
+  ],
+  "properties": [
+    {
+      "name": "benchmark.data-path",
+      "type": "java.lang.String",
+      "sourceType": "io.sustc.benchmark.BenchmarkConfig"
+    },
+    {
+      "name": "benchmark.report-path",
+      "type": "java.lang.String",
+      "sourceType": "io.sustc.benchmark.BenchmarkConfig"
+    },
+    {
+      "name": "benchmark.student-mode",
+      "type": "java.lang.Boolean",
+      "sourceType": "io.sustc.benchmark.BenchmarkConfig"
+    }
+  ],
+  "hints": []
+}
