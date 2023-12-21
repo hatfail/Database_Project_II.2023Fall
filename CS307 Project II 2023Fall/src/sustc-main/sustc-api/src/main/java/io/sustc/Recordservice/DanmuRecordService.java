@@ -1,10 +1,10 @@
 package io.sustc.Recordservice;
 
+import io.sustc.DataBaseConfig.DatabaseConfig;
 import io.sustc.dto.DanmuRecord;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
 import java.sql.*;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
@@ -16,8 +16,8 @@ public abstract class DanmuRecordService {
     private final Connection connection;
 
     @Autowired
-    public DanmuRecordService(DataSource dataSource) throws SQLException {
-        this.connection = dataSource.getConnection();
+    public DanmuRecordService(DatabaseConfig DBC) throws SQLException {
+        this.connection = DBC.dataSource().getConnection();
     }
 
     public void saves(String bv, long mid, float time, Timestamp pt, String content, long id) throws SQLException {
@@ -149,7 +149,7 @@ public abstract class DanmuRecordService {
 
     public Optional<List<Long>> displayDanmuFalse(String bv, float Timestart, float Timeend) throws SQLException {
         List<Long> ids = new ArrayList<>();
-        String query = "SELECT DISTINCT id FROM danmu WHERE bv=? AND time > ? AND time < ? ORDER BY time ASC";
+        String query = "SELECT id FROM (SELECT DISTINCT content, id, time FROM danmu WHERE (bv=? AND time > ? AND time < ?) ORDER BY time ASC) z";
         PreparedStatement preparedStatement = connection.prepareStatement(query);
         preparedStatement.setString(1, bv);
         preparedStatement.setFloat(2, Timestart);
