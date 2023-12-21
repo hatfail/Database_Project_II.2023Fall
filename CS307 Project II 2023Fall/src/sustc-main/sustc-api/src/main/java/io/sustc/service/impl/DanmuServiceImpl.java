@@ -94,7 +94,7 @@ public class DanmuServiceImpl implements DanmuService {
             System.out.println("fail to display danmu : the video is not public");
             return null;
         }
-        System.out.println("successfully display danmu from startpoint" + timeStart + " to endpoint " + timeEnd + " as a list below");
+        System.out.println("successfully display danmu from startpoint " + timeStart + " to endpoint " + timeEnd + " as a list below");
         if (filter) {
             Optional<List<Long>> op = null;
             try {
