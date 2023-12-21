@@ -7,6 +7,7 @@ import io.sustc.dto.VideoRecord;
 import io.sustc.service.RecommenderService;
 import org.springframework.stereotype.Service;
 
+import java.io.*;
 import java.sql.SQLException;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayList;
@@ -19,7 +20,15 @@ import static java.lang.Math.max;
 @Service
 public class RecommenderServiceImpl implements RecommenderService {
     public static VideoRecordService VRS;
+    private BufferedWriter output;
 
+    {
+        try {
+            output = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("Output_for_queries.txt")));
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+    }
     @Override
     public List<String> recommendNextVideo(String bv) {
         List<String> rec = new ArrayList<>();
@@ -54,9 +63,17 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
-        System.out.println("successfully recommend next videos as the list below:");
+        try {
+            output.write("successfully recommend next videos as the list below:\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         for (int i = 0; i < max(5, Rec.size()); i++) {
-            System.out.println(Rec.get(i).getKey());
+            try {
+                output.write(Rec.get(i).getKey() + "\b");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
             rec.add(Rec.get(i).getKey());
         }
         return rec;
@@ -129,12 +146,20 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return (int) (o1.getValue() - o2.getValue());
             }
         });
-        System.out.println("successfully get general recommendations as list below:");
+        try {
+            output.write("successfully get general recommendations as list below:\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         long len = popularity.size();
         if (len < (pageNum - 1) * pageSize)
             return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(len, pageNum * pageSize); i++) {
-            System.out.println(popularity.get(i).getKey());
+            try {
+                output.write(popularity.get(i).getKey() + "\n");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
             ret.add(popularity.get(i).getKey());
         }
         return ret;
@@ -218,11 +243,19 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return -1;
             }
         });
-        System.out.println("successfully recommend videos for current user as a list below");
+        try {
+            output.write("successfully recommend videos for current user as a list below\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         long len = RecommendList.size();
         if (len < ((pageNum - 1) * pageSize)) return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
-            System.out.println(RecommendList.get(i).getKey());
+            try {
+                output.write(RecommendList.get(i).getKey() + "\n");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
             ret.add(RecommendList.get(i).getKey());
         }
         return ret;
@@ -285,11 +318,19 @@ public class RecommenderServiceImpl implements RecommenderService {
                 return -1;
             }
         });
-        System.out.println("successfully recommend friends for current user as a list below");
+        try {
+            output.write("successfully recommend friends for current user as a list below\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         long len = CheckFriends.size();
         if (len < ((pageNum - 1) * pageSize)) return ret;
         for (int i = (pageNum - 1) * pageSize; i < Math.min(pageNum * pageSize, len); i++) {
-            System.out.println(CheckFriends.get(i).getKey());
+            try {
+                output.write(CheckFriends.get(i).getKey() + "\n");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
             ret.add(CheckFriends.get(i).getKey());
         }
         return ret;
