@@ -102,11 +102,11 @@ public class VideoServiceImpl implements VideoService {
         String bv = new String();
         VideoRecord VR = new VideoRecord();
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("null");
+            System.out.println("fail to post a new video : user information is invalid");
             return null;
         }
         if (!checkreq(auth, req)) {
-            System.out.println("null");
+            System.out.println("fail to post a new video : request information is invalid");
             return null;
         }
         try {
@@ -131,6 +131,7 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+        System.out.println("successfully post a new video, the bv sequence of this new video is " + bv);
         System.out.println(bv);
         return bv;
     }
@@ -138,12 +139,12 @@ public class VideoServiceImpl implements VideoService {
     @Override
     public boolean deleteVideo(AuthInfo auth, String bv) {
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("false");
+            System.out.println("fail to delete video " + bv + " : user information is invalid");
             return false;
         }
         try {
             if (!VRS.findBybv(bv).isPresent()) {
-                System.out.println("false");
+                System.out.println("fail to delete video " + bv + " : cannot find a video related to " + bv);
                 return false;
             }
         } catch (SQLException e) {
@@ -151,7 +152,7 @@ public class VideoServiceImpl implements VideoService {
         }
         try {
             if ((VRS.findBybv(bv).get().getOwnerMid() != auth.getMid()) && (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity() != UserRecord.Identity.SUPERUSER)) {
-                System.out.println("false");
+                System.out.println("fail to delete video " + bv + " : user is neither the owner of this video nor a superuser");
                 return false;
             }
         } catch (SQLException e) {
@@ -162,23 +163,23 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("true");
+        System.out.println("successfully delete video" + bv);
         return true;
     }
 
     @Override
     public boolean updateVideoInfo(AuthInfo auth, String bv, PostVideoReq req) {
         if (!checkreq(auth, req)) {
-            System.out.println("false");
+            System.out.println("fail to update video " + bv + " : request information is invalid");
             return false;
         }
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("false");
+            System.out.println("fail to update video " + bv + " : user information is invalid");
             return false;
         }
         try {
             if (!VRS.findBybv(bv).isPresent()) {
-                System.out.println("false");
+                System.out.println("fail to update video" + bv + " : cannot find a video related to " + bv);
                 return false;
             }
         } catch (SQLException e) {
@@ -191,15 +192,15 @@ public class VideoServiceImpl implements VideoService {
             throw new RuntimeException(e);
         }
         if (VR.getOwnerMid() != auth.getMid()) {
-            System.out.println("false");
+            System.out.println("fail to update video " + bv + " : user is not the owner of this video");
             return false;
         }
         if (VR.getDuration() != req.getDuration()) {
-            System.out.println("false");
+            System.out.println("fail to update video " + bv + " : the duration of new video is not the same as that in present video");
             return false;
         }
         if ((req.getTitle().equals(VR.getTitle())) && (req.getDescription().equals(VR.getDescription())) && (req.getPublicTime().equals(VR.getPublicTime()))) {
-            System.out.println(false);
+            System.out.println("fail to update video " + bv + " : bbbasic information(title, description, public time) in new video are the same as those in the present video");
             return false;
         }
         try {
@@ -207,7 +208,7 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("true");
+        System.out.println("successfully update new information for video" + bv);
         return true;
     }
 
@@ -216,15 +217,15 @@ public class VideoServiceImpl implements VideoService {
         Map<VideoRecord, Long> Videomap = new HashMap<>();
         List<String> search = new ArrayList<>();
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("null");
+            System.out.println("fail to search videos : user information is invalid");
             return null;
         }
         if ((keywords == null) || (keywords.length() == 0)) {
-            System.out.println("null");
+            System.out.println("fail to search videos : keyword is null or empty");
             return null;
         }
         if ((pageNum <= 0) || (pageSize <= 0)) {
-            System.out.println("null");
+            System.out.println("fail to search videos : pageNum or PageSize is not a positive number");
             return null;
         }
         String[] keys = keywords.split(" ");
@@ -260,9 +261,10 @@ public class VideoServiceImpl implements VideoService {
                 else return -1;
             }
         });
+        System.out.println("successfully search videos for user");
         long len = VideoList.size();
         if (len < (pageNum - 1) * pageSize)
-            return search;
+            return search;;
         for (int i = (pageNum - 1) * pageSize; i < min(len, pageNum * pageSize); i++) {
             search.add(VideoList.get(i).getKey().getBv());
             System.out.println(VideoList.get(i).getKey().getBv());
@@ -375,11 +377,18 @@ public class VideoServiceImpl implements VideoService {
             throw new RuntimeException(e);
         }
         if (auth.getMid() == vr.getOwnerMid()) {
-            System.out.println("fail to review video " + bv + " : user is the onwer of this video.");
+            System.out.println("fail to review video " + bv + " : user is the owner of this video.");
             return false;
         }
-        if (vr.getCommitTime() != null) {
-            System.out.println("fail to review video " + bv + " : commit time is null");
+        try {
+            if (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity() != UserRecord.Identity.SUPERUSER) {
+                System.out.println("fail to review video " + bv + " : user is not a superuser");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (vr.getReviewTime() != null) {
+            System.out.println("fail to review video " + bv + " : this video has been reviewed");
             return false;
         }
         try {
@@ -398,7 +407,10 @@ public class VideoServiceImpl implements VideoService {
             return false;
         }
         try {
-            if (!VRS.findBybv(bv).isPresent()) return false;
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail yo coin video " + bv + " : cannot find a video related to " + bv);
+                return false;
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -442,7 +454,7 @@ public class VideoServiceImpl implements VideoService {
     @Override
     public boolean likeVideo(AuthInfo auth, String bv) {
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("fail to like video " + bv + " : user is invalid");
+            System.out.println("fail to like video " + bv + " : user information is invalid");
             return false;
         }
         try {
@@ -483,7 +495,7 @@ public class VideoServiceImpl implements VideoService {
     @Override
     public boolean collectVideo(AuthInfo auth, String bv) {
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("fail to collect video " + bv + " : user is invalid");
+            System.out.println("fail to collect video " + bv + " : user information is invalid");
             return false;
         }
         try {
