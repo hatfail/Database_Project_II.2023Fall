@@ -6,6 +6,7 @@ import io.sustc.dto.*;
 import io.sustc.service.VideoService;
 import org.springframework.stereotype.Service;
 
+import java.io.*;
 import java.util.AbstractMap.SimpleEntry;
 
 import java.sql.SQLException;
@@ -19,6 +20,15 @@ import static java.lang.Math.min;
 public class VideoServiceImpl implements VideoService {
     public static DatabaseConfig DBC = new DatabaseConfig();
     public static VideoRecordService VRS;
+    private BufferedWriter output;
+
+    {
+        try {
+            output = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("Output_for_queries.txt")));
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     static {
         try {
@@ -36,8 +46,8 @@ public class VideoServiceImpl implements VideoService {
         Date date = new Date(PublicTime.getTime());
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(date);
-        if (date.before(new Date())) return false;
-        return true;
+        if (date.before(new Date())) return true;
+        return false;
     }
 
     public boolean checkreq(AuthInfo auth, PostVideoReq req) {
@@ -102,11 +112,11 @@ public class VideoServiceImpl implements VideoService {
         String bv = new String();
         VideoRecord VR = new VideoRecord();
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("fail to post a new video : user information is invalid");
+            System.out.println("fail to post a new video : user information is invalid\n");
             return null;
         }
         if (!checkreq(auth, req)) {
-            System.out.println("fail to post a new video : request information is invalid");
+            System.out.println("fail to post a new video : request information is invalid\n");
             return null;
         }
         try {
@@ -131,20 +141,23 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("successfully post a new video, the bv sequence of this new video is " + bv);
-        System.out.println(bv);
+        try {
+            output.write("successfully post a new video, the bv sequence of this new video is " + bv + "\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         return bv;
     }
 
     @Override
     public boolean deleteVideo(AuthInfo auth, String bv) {
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("fail to delete video " + bv + " : user information is invalid");
+            System.out.println("fail to delete video " + bv + " : user information is invalid\n");
             return false;
         }
         try {
             if (!VRS.findBybv(bv).isPresent()) {
-                System.out.println("fail to delete video " + bv + " : cannot find a video related to " + bv);
+                System.out.println("fail to delete video " + bv + " : cannot find a video related to " + bv + "\n");
                 return false;
             }
         } catch (SQLException e) {
@@ -152,7 +165,7 @@ public class VideoServiceImpl implements VideoService {
         }
         try {
             if ((VRS.findBybv(bv).get().getOwnerMid() != auth.getMid()) && (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity() != UserRecord.Identity.SUPERUSER)) {
-                System.out.println("fail to delete video " + bv + " : user is neither the owner of this video nor a superuser");
+                System.out.println("fail to delete video " + bv + " : user is neither the owner of this video nor a superuser\n");
                 return false;
             }
         } catch (SQLException e) {
@@ -163,23 +176,27 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("successfully delete video" + bv);
+        try {
+            output.write("successfully delete video" + bv + "\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
     @Override
     public boolean updateVideoInfo(AuthInfo auth, String bv, PostVideoReq req) {
         if (!checkreq(auth, req)) {
-            System.out.println("fail to update video " + bv + " : request information is invalid");
+            System.out.println("fail to update video " + bv + " : request information is invalid\n");
             return false;
         }
         if (!UserServiceImpl.checkAuth(auth)) {
-            System.out.println("fail to update video " + bv + " : user information is invalid");
+            System.out.println("fail to update video " + bv + " : user information is invalid\n");
             return false;
         }
         try {
             if (!VRS.findBybv(bv).isPresent()) {
-                System.out.println("fail to update video" + bv + " : cannot find a video related to " + bv);
+                System.out.println("fail to update video" + bv + " : cannot find a video related to " + bv + "\n");
                 return false;
             }
         } catch (SQLException e) {
@@ -192,11 +209,11 @@ public class VideoServiceImpl implements VideoService {
             throw new RuntimeException(e);
         }
         if (VR.getOwnerMid() != auth.getMid()) {
-            System.out.println("fail to update video " + bv + " : user is not the owner of this video");
+            System.out.println("fail to update video " + bv + " : user is not the owner of this video\n");
             return false;
         }
         if (VR.getDuration() != req.getDuration()) {
-            System.out.println("fail to update video " + bv + " : the duration of new video is not the same as that in present video");
+                System.out.println("fail to update video " + bv + " : the duration of new video is not the same as that in present video");
             return false;
         }
         if ((req.getTitle().equals(VR.getTitle())) && (req.getDescription().equals(VR.getDescription())) && (req.getPublicTime().equals(VR.getPublicTime()))) {
@@ -261,13 +278,21 @@ public class VideoServiceImpl implements VideoService {
                 else return -1;
             }
         });
-        System.out.println("successfully search videos for user");
+        try {
+            output.write("successfully search videos for user\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         long len = VideoList.size();
         if (len < (pageNum - 1) * pageSize)
             return search;;
         for (int i = (pageNum - 1) * pageSize; i < min(len, pageNum * pageSize); i++) {
             search.add(VideoList.get(i).getKey().getBv());
-            System.out.println(VideoList.get(i).getKey().getBv());
+            try {
+                output.write(VideoList.get(i).getKey().getBv() + "\n");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
         return search;
     }
@@ -292,9 +317,9 @@ public class VideoServiceImpl implements VideoService {
         }
         try {
             double ret = VRS.ReturnAvgViewTime(bv);
-            System.out.println("Successfully get Average View Rate :" + ret);
+            output.write("Successfully get Average View Rate :" + ret + "\n");
             return ret;
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new RuntimeException(e);
         }
     }
@@ -340,10 +365,18 @@ public class VideoServiceImpl implements VideoService {
         for (int i = 0; i <= f; i++) {
             ansd = max(num[i], ansd);
         }
-        System.out.println("Successfully get the hotspot point.");
+        try {
+            output.write("Successfully get the hotspot point.\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         for (int i = 0; i <= f; i++) {
             if (num[i] == ansd) s.add(i);
-            System.out.println((i-1)*10);
+            try {
+                output.write((i-1)*10 + "\n");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
         return s;
     }
@@ -396,7 +429,11 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("Successfully review video " + bv);
+        try {
+            output.write("Successfully review video " + bv + "\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
@@ -447,7 +484,11 @@ public class VideoServiceImpl implements VideoService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println("successfully coin video" + bv);
+        try {
+            output.write("successfully coin video" + bv + "\n");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
@@ -479,14 +520,14 @@ public class VideoServiceImpl implements VideoService {
         }
         try {
             if (VRS.findLike(auth.getMid(), bv).isPresent()) {
-                System.out.println("successfully dislike video " + bv);
+                output.write("successfully dislike video " + bv + "\n");
                 VRS.dislikeVideo(auth.getMid(), bv);
             }
             else {
-                System.out.println("successfully like video " + bv);
+                output.write("successfully like video " + bv + "\n");
                 VRS.likeVideo(auth.getMid(), bv);
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new RuntimeException(e);
         }
         return true;
@@ -520,14 +561,14 @@ public class VideoServiceImpl implements VideoService {
         }
         try {
             if (VRS.findFavorite(auth.getMid(), bv).isPresent()) {
-                System.out.println("successfully discollect video " + bv);
+                output.write("successfully discollect video " + bv + "\n");
                 VRS.discollectVideo(auth.getMid(), bv);
             }
             else {
-                System.out.println("successfully collect video " + bv);
+                output.write("successfully collect video " + bv + "\n");
                 VRS.collectVideo(auth.getMid(), bv);
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IOException e) {
             throw new RuntimeException(e);
         }
         return true;
