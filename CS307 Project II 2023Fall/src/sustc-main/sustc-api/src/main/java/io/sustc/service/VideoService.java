@@ -1,232 +1,523 @@
-package io.sustc.service;
+package io.sustc.service.impl;
 
-import io.sustc.dto.AuthInfo;
-import io.sustc.dto.PostVideoReq;
+import io.sustc.DataBaseConfig.DatabaseConfig;
+import io.sustc.Recordservice.VideoRecordService;
+import io.sustc.dto.*;
+import io.sustc.service.VideoService;
+import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Set;
+import java.util.AbstractMap.SimpleEntry;
 
-public interface VideoService {
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.util.*;
 
-    /**
-     * Posts a video. Its commit time shall be {@link LocalDateTime#now()}.
-     *
-     * @param auth the current user's authentication information
-     * @param req  the video's information
-     * @return the video's {@code bv}
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>{@code req} is invalid
-     *     <ul>
-     *       <li>{@code title} is null or empty</li>
-     *       <li>there is another video with same {@code title} and same user</li>
-     *       <li>{@code duration} is less than 10 (so that no chunk can be divided)</li>
-     *       <li>{@code publicTime} is earlier than {@link LocalDateTime#now()}</li>
-     *     </ul>
-     *   </li>
-     * </ul>
-     * If any of the corner case happened, {@code null} shall be returned.
-     */
-    String postVideo(AuthInfo auth, PostVideoReq req);
+import static java.lang.Math.max;
+import static java.lang.Math.min;
 
-    /**
-     * Deletes a video.
-     * This operation can be performed by the video owner or a superuser.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @return success or not
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>{@code auth} is not the owner of the video nor a superuser</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean deleteVideo(AuthInfo auth, String bv);
+@Service
+public class VideoServiceImpl implements VideoService {
+    public static DatabaseConfig DBC = new DatabaseConfig();
+    public static VideoRecordService VRS;
 
-    /**
-     * Updates the video's information.
-     * Only the owner of the video can update the video's information.
-     * If the video was reviewed before, a new review for the updated video is required.
-     * The duration shall not be modified and therefore the likes, favorites and danmus are not required to update.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @param req  the new video information
-     * @return {@code true} if the video needs to be re-reviewed (was reviewed before), {@code false} otherwise
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>{@code auth} is not the owner of the video</li>
-     *   <li>{@code req} is invalid, as stated in {@link io.sustc.service.VideoService#postVideo(AuthInfo, PostVideoReq)}</li>
-     *   <li>{@code duration} in {@code req} is changed compared to current one</li>
-     *   <li>{@code req} is not changed compared to current information</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean updateVideoInfo(AuthInfo auth, String bv, PostVideoReq req);
+    static {
+        try {
+            VRS = new VideoRecordService(DBC) {
+                public long VideoAmount() throws SQLException {
+                    return super.VideoAmount();
+                }
+            };
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
-    /**
-     * Search the videos by keywords (split by space).
-     * You should try to match the keywords case-insensitively in the following fields:
-     * <ol>
-     *   <li>title</li>
-     *   <li>description</li>
-     *   <li>owner name</li>
-     * </ol>
-     * <p>
-     * Sort the results by the relevance (sum up the number of keywords matched in the three fields).
-     * <ul>
-     *   <li>If a keyword occurs multiple times, it should be counted more than once.</li>
-     *   <li>
-     *     A character in these fields can only be counted once for each keyword
-     *     but can be counted for different keywords.
-     *   </li>
-     *   <li>If two videos have the same relevance, sort them by the number of views.</li>
-     * </u
-     * <p>
-     * Examples:
-     * <ol>
-     *   <li>
-     *     If the title is "1122" and the keywords are "11 12",
-     *     then the relevance in the title is 2 (one for "11" and one for "12").
-     *   </li>
-     *   <li>
-     *     If the title is "111" and the keyword is "11",
-     *     then the relevance in the title is 1 (one for the occurrence of "11").
-     *   </li>
-     *   <li>
-     *     Consider a video with title "Java Tutorial", description "Basic to Advanced Java", owner name "John Doe".
-     *     If the search keywords are "Java Advanced",
-     *     then the relevance is 3 (one occurrence in the title and two in the description).
-     *   </li>
-     * </ol>
-     * <p>
-     * Unreviewed or unpublished videos are only visible to superusers or the video owner.
-     *
-     * @param auth     the current user's authentication information
-     * @param keywords the keywords to search, e.g. "sustech database final review"
-     * @param pageSize the page size, if there are less than {@code pageSize} videos, return all of them
-     * @param pageNum  the page number, starts from 1
-     * @return a list of video {@code bv}s
-     * @implNote If the requested page is empty, return an empty list
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>{@code keywords} is null or empty</li>
-     *   <li>{@code pageSize} and/or {@code pageNum} is invalid (any of them <= 0)</li>
-     * </ul>
-     * If any of the corner case happened, {@code null} shall be returned.
-     */
-    List<String> searchVideo(AuthInfo auth, String keywords, int pageSize, int pageNum);
+    public static boolean checkVideoPublic(Timestamp PublicTime) {
+        Date date = new Date(PublicTime.getTime());
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        if (date.before(new Date())) return false;
+        return true;
+    }
 
-    /**
-     * Calculates the average view rate of a video.
-     * The view rate is defined as the user's view time divided by the video's duration.
-     *
-     * @param bv the video's {@code bv}
-     * @return the average view rate
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>no one has watched this video</li>
-     * </ul>
-     * If any of the corner case happened, {@code -1} shall be returned.
-     */
-    double getAverageViewRate(String bv);
+    public boolean checkreq(AuthInfo auth, PostVideoReq req) {
+        if (!checkVideoPublic(req.getPublicTime())) return false;
+        if (req.getDuration() < 10) return false;
+        if ((req.getTitle() == null) || (req.getTitle().length() == 0)) return false;
+        try {
+            if (VRS.findRepeat(auth.getMid(), req.getTitle()).isPresent()) return false;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return true;
+    }
 
-    /**
-     * Gets the hotspot of a video.
-     * With splitting the video into 10-second chunks, hotspots are defined as chunks with the most danmus.
-     *
-     * @param bv the video's {@code bv}
-     * @return the index of hotspot chunks (start from 0)
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>no one has sent danmu on this video</li>
-     * </ul>
-     * If any of the corner case happened, an empty set shall be returned.
-     */
-    Set<Integer> getHotspot(String bv);
+    public boolean Viewable(long mid, String bv) {
+        boolean pub, own;
+        UserRecord ur = null;
+        try {
+            ur = UserServiceImpl.URS.findById(mid).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            pub = checkVideoPublic(VRS.findBybv(bv).get().getPublicTime());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            own = ((ur.getIdentity() == UserRecord.Identity.SUPERUSER) || (VRS.findBybv(bv).get().getOwnerMid() == mid));
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return pub || own;
+    }
 
-    /**
-     * Reviews a video by a superuser.
-     * If the video is already reviewed, do not modify the review info.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @return {@code true} if the video is newly successfully reviewed, {@code false} otherwise
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>{@code auth} is not a superuser or he/she is the owner</li>
-     *   <li>the video is already reviewed</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean reviewVideo(AuthInfo auth, String bv);
+    public String MakeBV(long id) {
+        final long xor = 177451812;
+        final long add = 87283 * 100000 + 48608;
+        String dict = new String("0123456789aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ");
+        long mod = dict.length();
+        String bv = new String("BV");
+        id = (id ^ xor) + add;
+        while (id > 0) {
+            bv = bv + dict.charAt((int) (id % mod));
+            id /= mod;
+        }
+        return bv;
+    }
 
-    /**
-     * Donates one coin to the video. A user can at most donate one coin to a video.
-     * The user can only coin a video if he/she can search it ({@link io.sustc.service.VideoService#searchVideo(AuthInfo, String, int, int)}).
-     * It is not mandatory that the user shall watch the video first before he/she donates coin to it.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @return whether a coin is successfully donated
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>the user cannot search this video or he/she is the owner</li>
-     *   <li>the user has no coin or has donated a coin to this video</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean coinVideo(AuthInfo auth, String bv);
+    public long getRelevance(String now, String key) {
+        String s = new String(now);
+        long tot = 0;
+        while (s.indexOf(key) != -1) {
+            tot++;
+            s = s.substring(s.indexOf(key) + key.length());
+        }
+        return tot;
+    }
 
-    /**
-     * Likes a video.
-     * The user can only like a video if he/she can search it ({@link io.sustc.service.VideoService#searchVideo(AuthInfo, String, int, int)}).
-     * If the user already liked the video, the operation will cancel the like.
-     * It is not mandatory that the user shall watch the video first before he/she likes to it.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @return the like state of the user to this video after this operation
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>the user cannot search this video or the user is the video owner</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean likeVideo(AuthInfo auth, String bv);
+    @Override
+    public String postVideo(AuthInfo auth, PostVideoReq req) {
+        String bv = new String();
+        VideoRecord VR = new VideoRecord();
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("null");
+            return null;
+        }
+        if (!checkreq(auth, req)) {
+            System.out.println("null");
+            return null;
+        }
+        try {
+            bv = MakeBV(VRS.VideoAmount());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        VR.setBv(bv);
+        VR.setDuration(req.getDuration());
+        VR.setOwnerMid(auth.getMid());
+        VR.setDescription(req.getDescription());
+        VR.setPublicTime(req.getPublicTime());
+        VR.setTitle(req.getTitle());
+        VR.setCommitTime((Timestamp) new Date(System.currentTimeMillis()));
+        try {
+            VR.setOwnerName(UserServiceImpl.URS.findById(auth.getMid()).get().getName());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            VRS.saveVR(VR.getBv(), VR.getDuration(), VR.getOwnerMid(), VR.getDescription(), VR.getPublicTime(), VR.getTitle(), VR.getCommitTime(), VR.getOwnerName());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println(bv);
+        return bv;
+    }
 
-    /**
-     * Collects a video.
-     * The user can only collect a video if he/she can search it.
-     * If the user already collected the video, the operation will cancel the collection.
-     * It is not mandatory that the user shall watch the video first before he/she collects coin to it.
-     *
-     * @param auth the current user's authentication information
-     * @param bv   the video's {@code bv}
-     * @return the collect state of the user to this video after this operation
-     * @apiNote You may consider the following corner cases:
-     * <ul>
-     *   <li>{@code auth} is invalid, as stated in {@link io.sustc.service.UserService#deleteAccount(AuthInfo, long)}</li>
-     *   <li>cannot find a video corresponding to the {@code bv}</li>
-     *   <li>the user cannot search this video or the user is the video owner</li>
-     * </ul>
-     * If any of the corner case happened, {@code false} shall be returned.
-     */
-    boolean collectVideo(AuthInfo auth, String bv);
+    @Override
+    public boolean deleteVideo(AuthInfo auth, String bv) {
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("false");
+            return false;
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("false");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if ((VRS.findBybv(bv).get().getOwnerMid() != auth.getMid()) && (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity() != UserRecord.Identity.SUPERUSER)) {
+                System.out.println("false");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            VRS.deleteVideo(bv, auth.getMid());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("true");
+        return true;
+    }
+
+    @Override
+    public boolean updateVideoInfo(AuthInfo auth, String bv, PostVideoReq req) {
+        if (!checkreq(auth, req)) {
+            System.out.println("false");
+            return false;
+        }
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("false");
+            return false;
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("false");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        VideoRecord VR = null;
+        try {
+            VR = VRS.findBybv(bv).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (VR.getOwnerMid() != auth.getMid()) {
+            System.out.println("false");
+            return false;
+        }
+        if (VR.getDuration() != req.getDuration()) {
+            System.out.println("false");
+            return false;
+        }
+        if ((req.getTitle().equals(VR.getTitle())) && (req.getDescription().equals(VR.getDescription())) && (req.getPublicTime().equals(VR.getPublicTime()))) {
+            System.out.println(false);
+            return false;
+        }
+        try {
+            VRS.UpdateVideoInfo(req.getTitle(), req.getDescription(), req.getPublicTime(), bv);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("true");
+        return true;
+    }
+
+    @Override
+    public List<String> searchVideo(AuthInfo auth, String keywords, int pageSize, int pageNum) {
+        Map<VideoRecord, Long> Videomap = new HashMap<>();
+        List<String> search = new ArrayList<>();
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("null");
+            return null;
+        }
+        if ((keywords == null) || (keywords.length() == 0)) {
+            System.out.println("null");
+            return null;
+        }
+        if ((pageNum <= 0) || (pageSize <= 0)) {
+            System.out.println("null");
+            return null;
+        }
+        String[] keys = keywords.split(" ");
+        for (String key : keys) {
+            long tot;
+            List<VideoRecord> video_contain_key;
+            Optional<List<VideoRecord>> fBK = null;
+            try {
+                fBK = VRS.findByKeyword(key);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+            if (fBK.isPresent()) {
+                video_contain_key = fBK.get();
+                for (VideoRecord vr : video_contain_key) {
+                    if (Videomap.containsKey(vr)) {
+                        tot = Videomap.get(vr);
+                    } else tot = 0;
+                    tot += getRelevance(vr.getBv(), key);
+                    tot += getRelevance(vr.getTitle(), key);
+                    tot += getRelevance(vr.getDescription(), key);
+                    if (Viewable(auth.getMid(), vr.getBv())) Videomap.put(vr, tot);
+                }
+            }
+        }
+        List<Map.Entry<VideoRecord, Long>> VideoList = new ArrayList<>(Videomap.entrySet());
+        Collections.sort(VideoList, new Comparator<Map.Entry<VideoRecord, Long>>() {
+            @Override
+            public int compare(Map.Entry<VideoRecord, Long> o1, Map.Entry<VideoRecord, Long> o2) {
+                if (o1.getValue() > o2.getValue()) return 1;
+                if (o1.getValue() < o2.getValue()) return -1;
+                if (o1.getKey().getViewerMids().length > o2.getKey().getViewerMids().length) return 1;
+                else return -1;
+            }
+        });
+        long len = VideoList.size();
+        if (len < (pageNum - 1) * pageSize)
+            return search;
+        for (int i = (pageNum - 1) * pageSize; i < min(len, pageNum * pageSize); i++) {
+            search.add(VideoList.get(i).getKey().getBv());
+            System.out.println(VideoList.get(i).getKey().getBv());
+        }
+        return search;
+    }
+
+    @Override
+    public double getAverageViewRate(String bv) {
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("failed to get Average View Rate: cannot find video related to " + bv);
+                return -1;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (VRS.GetTotalView(bv).get() == 0) {
+                System.out.println("failed to get Average View Rate: the total view of video " + bv + " is 0");
+                return -1;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            double ret = VRS.ReturnAvgViewTime(bv);
+            System.out.println("Successfully get Average View Rate :" + ret);
+            return ret;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public Set<Integer> getHotspot(String bv) {
+        Set<Integer> s = null;
+        List<DanmuRecord> LDR = new ArrayList<>();
+        long now = -1, tot = 0, ansd = 0, anst = 0;
+        List<SimpleEntry<Long, Long>> time = new ArrayList<>();
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to get hotspot : not finding relevant video from bv " + bv);
+                return null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (!DanmuServiceImpl.DRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to get hotspot : there is no danmu in this video.");
+                return null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            LDR = DanmuServiceImpl.DRS.findBybv(bv).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        int f = 0;
+        try {
+            f = (int) Math.floor(VRS.findBybv(bv).get().getDuration() / 10);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        long num[] = new long[f + 5];
+        for (DanmuRecord d : LDR) {
+            long t = (long) Math.floor(d.getTime());
+            num[(int) t / 10]++;
+        }
+        for (int i = 0; i <= f; i++) {
+            ansd = max(num[i], ansd);
+        }
+        System.out.println("Successfully get the hotspot point.");
+        for (int i = 0; i <= f; i++) {
+            if (num[i] == ansd) s.add(i);
+            System.out.println((i-1)*10);
+        }
+        return s;
+    }
+
+    @Override
+    public boolean reviewVideo(AuthInfo auth, String bv) {
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to review video " + bv + " : user is invalid");
+            return false;
+        }
+        try {
+            if (UserServiceImpl.URS.findById(auth.getMid()).get().getIdentity() != UserRecord.Identity.SUPERUSER) {
+                System.out.println("fail to review video " + bv + " : user is not a superuser");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to review video " + bv + " : there is no video related to " + bv);
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        VideoRecord vr = null;
+        try {
+            vr = VRS.findBybv(bv).get();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (auth.getMid() == vr.getOwnerMid()) {
+            System.out.println("fail to review video " + bv + " : user is the onwer of this video.");
+            return false;
+        }
+        if (vr.getCommitTime() != null) {
+            System.out.println("fail to review video " + bv + " : commit time is null");
+            return false;
+        }
+        try {
+            VRS.ReviewVideo(new Timestamp(System.currentTimeMillis()), auth.getMid(), bv);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("Successfully review video " + bv);
+        return true;
+    }
+
+    @Override
+    public boolean coinVideo(AuthInfo auth, String bv) {
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to coin video " + bv + " : user is invalid");
+            return false;
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) return false;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (UserServiceImpl.URS.findById(auth.getMid()).get().getCoin() == 0) {
+                System.out.println("fail to coin video " + bv + " : user does not have enough coin");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (VRS.findCoin(auth.getMid(), bv).isPresent()) {
+                System.out.println("fail to coin video" + bv + " : user has coined this video");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (VRS.findBybv(bv).get().getOwnerMid() == auth.getMid()) {
+                System.out.println("failed to coin video " + bv + " : user is the owner of this video");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (!Viewable(auth.getMid(), bv)) {
+            System.out.println("failed to coin video" + bv + " : user cannot view this video");
+            return false;
+        }
+        try {
+            VRS.coinVideo(auth.getMid(), bv);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        System.out.println("successfully coin video" + bv);
+        return true;
+    }
+
+    @Override
+    public boolean likeVideo(AuthInfo auth, String bv) {
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to like video " + bv + " : user is invalid");
+            return false;
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to like video " + bv + " : cannot find video related to " + bv);
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (VRS.findBybv(bv).get().getOwnerMid() == auth.getMid()) {
+                System.out.println("fail to like video " + bv + " : user is the owner of the video");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (!Viewable(auth.getMid(), bv)) {
+            System.out.println("fail to like video " + bv + " : user cannot view this video");
+            return false;
+        }
+        try {
+            if (VRS.findLike(auth.getMid(), bv).isPresent()) {
+                System.out.println("successfully dislike video " + bv);
+                VRS.dislikeVideo(auth.getMid(), bv);
+            }
+            else {
+                System.out.println("successfully like video " + bv);
+                VRS.likeVideo(auth.getMid(), bv);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean collectVideo(AuthInfo auth, String bv) {
+        if (!UserServiceImpl.checkAuth(auth)) {
+            System.out.println("fail to collect video " + bv + " : user is invalid");
+            return false;
+        }
+        try {
+            if (!VRS.findBybv(bv).isPresent()) {
+                System.out.println("fail to collect video " + bv + " : cannot find a video related to " + bv);
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            if (VRS.findBybv(bv).get().getOwnerMid() == auth.getMid()) {
+                System.out.println("fail to collect video " + bv + " : user is the owner of this video");
+                return false;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        if (!Viewable(auth.getMid(), bv)) {
+            System.out.println("fail to collect video " + bv + " : user cannot view this video");
+            return false;
+        }
+        try {
+            if (VRS.findFavorite(auth.getMid(), bv).isPresent()) {
+                System.out.println("successfully discollect video " + bv);
+                VRS.discollectVideo(auth.getMid(), bv);
+            }
+            else {
+                System.out.println("successfully collect video " + bv);
+                VRS.collectVideo(auth.getMid(), bv);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return true;
+    }
 }
