@@ -534,7 +534,7 @@ public abstract class UserRecordService {
     }
 
     public Optional<String[]> GetWatch(long mid) throws SQLException {
-        PreparedStatement prepareStatement = connection.prepareStatement("select bv from view where mid=?");
+        PreparedStatement prepareStatement = connection.prepareStatement("select bv from view_ where mid=?");
         prepareStatement.setLong(1, mid);
         ResultSet resultSet = null;
         try {
