@@ -43,7 +43,7 @@ public abstract class DanmuRecordService {
             preparedStatement.setLong(2,id);
             int rowsAffected = preparedStatement.executeUpdate();
             if (rowsAffected == 0) {
-                throw new SQLException("Failed to save Coin.");
+                throw new SQLException("Failed to save like_danmu.");
             }
         }
     }
