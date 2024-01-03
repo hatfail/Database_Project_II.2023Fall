@@ -178,12 +178,31 @@ public abstract class DanmuRecordService {
         }
     }
 
-    public void Delete_danmu(long mid, String bv) throws SQLException {
-        String query = "DELETE FROM like_danmu WHERE mid = ? OR bv = ?";
+    public void Delete_danmuBybv(String bv) throws SQLException {
+        String query = "DELETE FROM like_danmu WHERE bv = ?";
+        try (Connection connection = dataSource.getConnection()) {
+            try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+                preparedStatement.setString(1, bv);
+                int rowsDeleted = 0;
+                try {
+                    rowsDeleted = preparedStatement.executeUpdate();
+                } finally {
+                    if (preparedStatement != null) {
+                        try {
+                            preparedStatement.close();
+                        } catch (SQLException ex) {
+                            System.out.println(ex.getMessage());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    public void Delete_danmuByMid(long mid) throws SQLException {
+        String query = "DELETE FROM like_danmu WHERE bv = ?";
         try (Connection connection = dataSource.getConnection()) {
             try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
                 preparedStatement.setLong(1, mid);
-                preparedStatement.setString(2, bv);
                 int rowsDeleted = 0;
                 try {
                     rowsDeleted = preparedStatement.executeUpdate();
