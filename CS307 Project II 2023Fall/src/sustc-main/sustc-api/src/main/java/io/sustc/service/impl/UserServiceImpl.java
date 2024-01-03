@@ -9,7 +9,6 @@ import io.sustc.service.UserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.io.*;
 import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.text.ParseException;
@@ -33,15 +32,15 @@ public class UserServiceImpl implements UserService {
         };
     }
 
-    private BufferedWriter output;
-
-    {
-        try {
-            output = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("Output_for_queries.txt")));
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    private BufferedWriter output;
+//
+//    {
+//        try {
+//            output = new BufferedWriter(new OutputStreamWriter(new FileOutputStream("Output_for_queries.txt")));
+//        } catch (FileNotFoundException e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 
     public static long GetValidMid() {
         long id = 0;
