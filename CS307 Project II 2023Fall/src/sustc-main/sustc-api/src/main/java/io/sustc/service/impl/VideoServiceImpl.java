@@ -187,6 +187,11 @@ public class VideoServiceImpl implements VideoService {
             throw new RuntimeException(e);
         }
         try {
+            VideoServiceImpl.VRS.DeleteCoin(bv);
+            VideoServiceImpl.VRS.DeleteLike(bv);
+            VideoServiceImpl.VRS.DeleteView(bv);
+            VideoServiceImpl.VRS.DeleteFavorite(bv);
+            DanmuServiceImpl.DRS.Delete_danmuBybv(bv);
             VRS.deleteVideo(bv);
         } catch (SQLException e) {
             throw new RuntimeException(e);
