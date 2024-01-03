@@ -220,14 +220,15 @@ public class UserServiceImpl implements UserService {
             URS.DeleteFollowing(mid);
             URS.DeleteLike(mid);
             URS.DeleteView(mid);
+            DanmuServiceImpl.DRS.Delete_danmuByMid(mid);
             List<String> bvs = URS.FindBvByOwner(mid).get();
             for (String video : bvs) {
                 VideoServiceImpl.VRS.DeleteCoin(video);
                 VideoServiceImpl.VRS.DeleteLike(video);
                 VideoServiceImpl.VRS.DeleteView(video);
                 VideoServiceImpl.VRS.DeleteFavorite(video);
+                DanmuServiceImpl.DRS.Delete_danmuBybv(video);
                 VideoServiceImpl.VRS.deleteVideo(video);
-                DanmuServiceImpl.DRS.Delete_danmu(mid,video);
             }
             URS.UserDelete(mid);
         } catch (SQLException e) {
