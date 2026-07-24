@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -124,45 +125,13 @@ public class DanmuServiceImpl implements DanmuService {
 //        } catch (IOException e) {
 //            throw new RuntimeException(e);
 //        }
-        if (filter) {
-            Optional<List<Long>> op = null;
-            try {
-                op = DRS.displayDanmuTrue(bv, timeStart, timeEnd);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            if (!op.isPresent()) return op.get();
-            else {
-                List<Long> danmu = op.get();
-//                for (long id : danmu) {
-//                    try {
-//                        output.write(id + "\n");
-//                    } catch (IOException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                }
-                return danmu;
-            }
-        } else {
-            Optional<List<Long>> op = null;
-            try {
-                op = DRS.displayDanmuTrue(bv, timeStart, timeEnd);
-            } catch (SQLException e) {
-                throw new RuntimeException(e);
-            }
-            if (!op.isPresent()) return null;
-            else {
-                List<Long> danmu = op.get();
-//                for (long id : danmu) {
-//                    try {
-//                        output.write(id + "\n");
-//                    } catch (IOException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                }
-                return danmu;
-            }
+        Optional<List<Long>> op;
+        try {
+            op = DRS.displayDanmuTrue(bv, timeStart, timeEnd);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
+        return op.orElseGet(ArrayList::new);
     }
 
     @Override

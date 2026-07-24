@@ -283,9 +283,7 @@ public class UserServiceImpl implements UserService {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-        System.out.println(UR.isPresent());
-        if (UR.isPresent()) {
-//            System.out.println("fail to get user (mid = " + mid + ")'s information : there is no user related to mid " + mid);
+        if (!UR.isPresent()) {
             return null;
         } else {
             UserInfoResp UIR = new UserInfoResp();
@@ -297,42 +295,36 @@ public class UserServiceImpl implements UserService {
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opL.isPresent());
             if (opL.isPresent()) UIR.setFollower(opL.get());
             try {
                 opL = URS.Getfollower(mid);
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opL.isPresent());
             if (opL.isPresent()) UIR.setFollowing(opL.get());
             try {
                 opS = URS.GetCollect(mid);
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opS.isPresent());
             if (opS.isPresent()) UIR.setCollected(opS.get());
             try {
                 opS = URS.GetLike(mid);
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opS.isPresent());
             if (opS.isPresent()) UIR.setLiked(opS.get());
             try {
                 opS = URS.GetPost(mid);
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opS.isPresent());
             if (opS.isPresent()) UIR.setPosted(opS.get());
             try {
                 opS = URS.GetWatch(mid);
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(opS.isPresent());
             if (opS.isPresent()) UIR.setWatched(opS.get());
             try {
                 UR = URS.findById(mid);
